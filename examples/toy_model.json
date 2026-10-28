@@ -1,0 +1,29 @@
+{
+  "schema_version": "group1-toy-0.1",
+  "kind": "artificial_symbolic_model",
+  "description": "Six interior states plus outside state 0. This is test data, not the robot abstraction.",
+  "states": [0, 1, 2, 3, 4, 5, 6],
+  "inputs": [0, 1],
+  "initial_states": [1],
+  "safe_states": [1, 2, 3, 4, 5],
+  "unsafe_states": [0, 6],
+  "target_states": [5],
+  "labels": {
+    "0": "outside",
+    "1": "neutral",
+    "2": "R1",
+    "3": "R2",
+    "4": "neutral",
+    "5": "R3",
+    "6": "R4"
+  },
+  "transitions": {
+    "0": {"0": [0], "1": [0]},
+    "1": {"0": [2, 3], "1": [6]},
+    "2": {"0": [4], "1": [2]},
+    "3": {"0": [4, 6], "1": [4]},
+    "4": {"0": [5], "1": [1, 6]},
+    "5": {"0": [5], "1": [5]},
+    "6": {"0": [6], "1": [6]}
+  }
+}

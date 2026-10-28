@@ -1,0 +1,394 @@
+{
+  "schema_version": "group1-handoff-0.1",
+  "package_version": "0.1.0",
+  "model": "unicycle_discrete_v1",
+  "profile": "demo",
+  "complete_transition_table": false,
+  "description": "Three illustrative pairs. Query the Python API for other pairs.",
+  "robot_config": {
+    "tau": 1.0,
+    "state_lower": [
+      0.0,
+      0.0,
+      -3.141592653589793
+    ],
+    "state_upper": [
+      10.0,
+      10.0,
+      3.141592653589793
+    ],
+    "control_lower": [
+      0.0,
+      -1.0
+    ],
+    "control_upper": [
+      1.0,
+      1.0
+    ],
+    "disturbance_lower": [
+      -0.05,
+      -0.05,
+      -0.05
+    ],
+    "disturbance_upper": [
+      0.05,
+      0.05,
+      0.05
+    ]
+  },
+  "grid_config": {
+    "state_counts": [
+      20,
+      20,
+      12
+    ],
+    "input_counts": [
+      3,
+      5
+    ]
+  },
+  "n_cells": 4800,
+  "n_states_including_outside": 4801,
+  "n_inputs": 15,
+  "controls": [
+    [
+      0.0,
+      -1.0
+    ],
+    [
+      0.0,
+      -0.5
+    ],
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.5
+    ],
+    [
+      0.0,
+      1.0
+    ],
+    [
+      0.5,
+      -1.0
+    ],
+    [
+      0.5,
+      -0.5
+    ],
+    [
+      0.5,
+      0.0
+    ],
+    [
+      0.5,
+      0.5
+    ],
+    [
+      0.5,
+      1.0
+    ],
+    [
+      1.0,
+      -1.0
+    ],
+    [
+      1.0,
+      -0.5
+    ],
+    [
+      1.0,
+      0.0
+    ],
+    [
+      1.0,
+      0.5
+    ],
+    [
+      1.0,
+      1.0
+    ]
+  ],
+  "outside_state": 0,
+  "angle_convention": "[-pi, pi), with closed box seam aliases",
+  "state_id_formula": "1 + ((ix * Ny + iy) * Ntheta + itheta)",
+  "input_id_formula": "iv * Nomega + iomega",
+  "enclosure_method": "global_bounded_jacobian",
+  "numerics": {
+    "certified": false,
+    "padding_factor": 1e-12,
+    "policy": "ordinary floats, scale-dependent padding and nextafter"
+  },
+  "regions": {
+    "R1": {
+      "lower": [
+        4.0,
+        8.5,
+        -3.141592653589793
+      ],
+      "upper": [
+        5.0,
+        9.5,
+        3.141592653589793
+      ]
+    },
+    "R2": {
+      "lower": [
+        8.5,
+        2.0,
+        -3.141592653589793
+      ],
+      "upper": [
+        9.5,
+        3.0,
+        3.141592653589793
+      ]
+    },
+    "R3": {
+      "lower": [
+        2.0,
+        0.5,
+        -3.141592653589793
+      ],
+      "upper": [
+        3.0,
+        1.5,
+        3.141592653589793
+      ]
+    },
+    "R4": {
+      "lower": [
+        3.0,
+        3.0,
+        -3.141592653589793
+      ],
+      "upper": [
+        7.0,
+        7.0,
+        3.141592653589793
+      ]
+    }
+  },
+  "records": [
+    {
+      "case": "ordinary",
+      "source_point": [
+        1.25,
+        1.25,
+        0.0
+      ],
+      "xi": 511,
+      "sigma": 7,
+      "cell": {
+        "lower": [
+          1.0,
+          1.0,
+          0.0
+        ],
+        "upper": [
+          1.5,
+          1.5,
+          0.5235987755982987
+        ]
+      },
+      "u": [
+        0.5,
+        0.0
+      ],
+      "reachable_boxes": [
+        {
+          "lower": [
+            1.1711635253436514,
+            0.8176101347507314,
+            -0.050000000000999995
+          ],
+          "upper": [
+            2.294762300945417,
+            1.9412089103517893,
+            0.5735987755992988
+          ]
+        }
+      ],
+      "outside_possible": false,
+      "candidate_successors": [
+        498,
+        499,
+        500,
+        510,
+        511,
+        512,
+        522,
+        523,
+        524,
+        738,
+        739,
+        740,
+        750,
+        751,
+        752,
+        762,
+        763,
+        764,
+        978,
+        979,
+        980,
+        990,
+        991,
+        992,
+        1002,
+        1003,
+        1004
+      ],
+      "region_info": {
+        "contained_in": [],
+        "intersects": []
+      }
+    },
+    {
+      "case": "angular_wraparound",
+      "source_point": [
+        2.25,
+        2.25,
+        3.1315926535897933
+      ],
+      "xi": 1020,
+      "sigma": 12,
+      "cell": {
+        "lower": [
+          2.0,
+          2.0,
+          2.617993877991494
+        ],
+        "upper": [
+          2.5,
+          2.5,
+          3.141592653589793
+        ]
+      },
+      "u": [
+        1.0,
+        0.0
+      ],
+      "reachable_boxes": [
+        {
+          "lower": [
+            0.722274785910498,
+            1.9470196573008625,
+            2.567993877988614
+          ],
+          "upper": [
+            1.8458735615113657,
+            3.0706184329041797,
+            3.141592653589793
+          ]
+        },
+        {
+          "lower": [
+            0.722274785910498,
+            1.9470196573008625,
+            -3.141592653589793
+          ],
+          "upper": [
+            1.8458735615113657,
+            3.0706184329041797,
+            -3.091592653586913
+          ]
+        }
+      ],
+      "outside_possible": false,
+      "candidate_successors": [
+        277,
+        287,
+        288,
+        289,
+        299,
+        300,
+        301,
+        311,
+        312,
+        313,
+        323,
+        324,
+        517,
+        527,
+        528,
+        529,
+        539,
+        540,
+        541,
+        551,
+        552,
+        553,
+        563,
+        564,
+        757,
+        767,
+        768,
+        769,
+        779,
+        780,
+        781,
+        791,
+        792,
+        793,
+        803,
+        804
+      ],
+      "region_info": {
+        "contained_in": [],
+        "intersects": []
+      }
+    },
+    {
+      "case": "workspace_exit",
+      "source_point": [
+        9.95,
+        5.0,
+        0.0
+      ],
+      "xi": 4687,
+      "sigma": 12,
+      "cell": {
+        "lower": [
+          9.5,
+          5.0,
+          0.0
+        ],
+        "upper": [
+          10.0,
+          5.5,
+          0.5235987755982987
+        ]
+      },
+      "u": [
+        1.0,
+        0.0
+      ],
+      "reachable_boxes": [
+        {
+          "lower": [
+            10.1541264384792,
+            4.947019657297862,
+            -0.050000000000999995
+          ],
+          "upper": [
+            11.277725214098936,
+            6.070618432907179,
+            0.5735987755992988
+          ]
+        }
+      ],
+      "outside_possible": true,
+      "candidate_successors": [
+        0
+      ],
+      "region_info": {
+        "contained_in": [],
+        "intersects": []
+      }
+    }
+  ]
+}
