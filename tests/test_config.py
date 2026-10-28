@@ -15,7 +15,7 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(demo_robot.control_lower, (0.0, -1.0))
         self.assertEqual(grid.state_counts, (100, 100, 30))
         self.assertEqual(demo_grid.state_counts, (20, 20, 12))
-        self.assertEqual(grid.input_counts, demo_grid.input_counts)
+        self.assertEqual(grid.control_counts, demo_grid.control_counts)
 
     def test_invalid_physical_configuration(self):
         cases = [{"tau": 0}, {"tau": float("inf")},

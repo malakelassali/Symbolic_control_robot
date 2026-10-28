@@ -6,7 +6,7 @@ import unittest
 
 from tests import _support
 from examples.group2_starter import make_robot, robot_successors
-from symbolic_control import (Box, ControlGrid, GridConfig, UniformStateGrid, UnicycleModel,
+from symbolic_control import (Box, ControlGrid, GridConfig, UniformStateGrid, RealModel,
                               derivative_bounds, iter_reachable_sets,
                               reachable_box_unwrapped, reachable_set)
 
@@ -36,7 +36,7 @@ class OverapproximationTests(unittest.TestCase):
                          (9.95, 5, 0), (1, 1, -pi + 0.01), (1, 1, pi - 0.01)]}
             disturbance_box = Box(model.config.disturbance_lower, model.config.disturbance_upper)
             for xi in selected:
-                for sigma in controls.iter_input_ids():
+                for sigma in controls.iter_control_ids():
                     enclosure = reachable_set(xi, sigma, grid, controls, model)
                     successors = robot_successors(xi, sigma, grid=grid, controls=controls, model=model)
                     self.assertTrue(successors)
@@ -50,13 +50,13 @@ class OverapproximationTests(unittest.TestCase):
         base, _, _ = make_robot()
         cfg = replace(base.config, tau=0.4, disturbance_lower=(-0.02, -0.01, -0.03),
                       disturbance_upper=(0.04, 0.05, 0.01))
-        model = UnicycleModel(cfg)
+        model = RealModel(cfg)
         counts = GridConfig((8, 8, 10))
         grid, controls = UniformStateGrid(cfg, counts), ControlGrid(cfg, counts)
         rng = random.Random(20261028)
         for _ in range(100):
             xi = rng.randrange(1, grid.n_cells + 1)
-            sigma = rng.randrange(controls.n_inputs)
+            sigma = rng.randrange(controls.n_controls)
             cell = grid.cell_bounds(xi)
             enclosure = reachable_set(xi, sigma, grid, controls, model)
             for _ in range(20):
@@ -91,7 +91,7 @@ class OverapproximationTests(unittest.TestCase):
 
     def test_mismatched_configurations_are_rejected(self):
         model, grid, controls = make_robot()
-        other_model = UnicycleModel(replace(model.config, tau=0.5))
+        other_model = RealModel(replace(model.config, tau=0.5))
         with self.assertRaises(ValueError):
             reachable_set(1, 0, grid, controls, other_model)
         other_controls = ControlGrid(model.config, GridConfig((4, 4, 4)))

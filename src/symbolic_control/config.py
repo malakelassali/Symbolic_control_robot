@@ -41,10 +41,10 @@ class RobotConfig:
 @dataclass(frozen=True)
 class GridConfig:
     state_counts: tuple[int, int, int] = (100, 100, 30)
-    input_counts: tuple[int, int] = (3, 5)
+    control_counts: tuple[int, int] = (3, 5)
 
     def __post_init__(self) -> None:
-        for name, dimension in (("state_counts", 3), ("input_counts", 2)):
+        for name, dimension in (("state_counts", 3), ("control_counts", 2)):
             try:
                 counts = tuple(getattr(self, name))
             except TypeError as exc:

@@ -12,7 +12,7 @@ class HandoffTests(unittest.TestCase):
         fixture = load_toy_model()
         states, safe = set(fixture["states"]), set(fixture["safe_states"])
         for xi in states:
-            for sigma in fixture["inputs"]:
+            for sigma in fixture["controls"]:
                 successors = toy_successors(xi, sigma, fixture)
                 self.assertTrue(successors)
                 self.assertLessEqual(successors, states)
@@ -25,14 +25,14 @@ class HandoffTests(unittest.TestCase):
         fixture = load_toy_model()
         target = set(fixture["target_states"])
         predecessors = {xi for xi in fixture["states"] if any(
-            toy_successors(xi, sigma, fixture) <= target for sigma in fixture["inputs"])}
+            toy_successors(xi, sigma, fixture) <= target for sigma in fixture["controls"])}
         self.assertEqual(predecessors, {4, 5})
         self.assertEqual(toy_label(2, fixture), "R1")
         self.assertEqual(toy_label(3, fixture), "R2")
         self.assertEqual(toy_label(5, fixture), "R3")
         self.assertEqual(toy_label(6, fixture), "R4")
 
-    def test_robot_outside_state_is_absorbing_and_invalid_inputs_are_rejected(self):
+    def test_robot_outside_state_is_absorbing_and_invalid_controls_are_rejected(self):
         model, grid, controls = make_robot()
         self.assertEqual(robot_successors(0, 0, grid=grid, controls=controls, model=model), {0})
         with self.assertRaises(ValueError):

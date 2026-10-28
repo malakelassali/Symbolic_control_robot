@@ -42,14 +42,14 @@
       20,
       12
     ],
-    "input_counts": [
+    "control_counts": [
       3,
       5
     ]
   },
   "n_cells": 4800,
   "n_states_including_outside": 4801,
-  "n_inputs": 15,
+  "n_controls": 15,
   "controls": [
     [
       0.0,
@@ -115,7 +115,7 @@
   "outside_state": 0,
   "angle_convention": "[-pi, pi), with closed box seam aliases",
   "state_id_formula": "1 + ((ix * Ny + iy) * Ntheta + itheta)",
-  "input_id_formula": "iv * Nomega + iomega",
+  "control_id_formula": "iv * Nomega + iomega",
   "enclosure_method": "global_bounded_jacobian",
   "numerics": {
     "certified": false,

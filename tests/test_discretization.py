@@ -22,9 +22,9 @@ class DiscretizationTests(unittest.TestCase):
         cfg, counts = paper_config()
         grid = UniformStateGrid(cfg, counts)
         controls = ControlGrid(cfg, counts)
-        self.assertEqual((grid.n_cells, grid.n_states, controls.n_inputs), (300000, 300001, 15))
+        self.assertEqual((grid.n_cells, grid.n_states, controls.n_controls), (300000, 300001, 15))
         expected = tuple(product((0.25, 0.625, 1.0), (-1.0, -0.5, 0.0, 0.5, 1.0)))
-        self.assertEqual(tuple(controls.p(i) for i in controls.iter_input_ids()), expected)
+        self.assertEqual(tuple(controls.p(i) for i in controls.iter_control_ids()), expected)
         self.assertEqual(grid.id_to_indices(300000), (99, 99, 29))
 
     def test_domain_endpoints_and_true_exits(self):
@@ -63,12 +63,15 @@ class DiscretizationTests(unittest.TestCase):
         for counts in [(0, 2, 3), (2, 3), (True, 2, 3), (2.0, 2, 3)]:
             with self.subTest(counts=counts), self.assertRaises(ValueError):
                 GridConfig(state_counts=counts)
+        for counts in [(3, 0), (3,), (True, 5), (3, 2.5)]:
+            with self.subTest(control_counts=counts), self.assertRaises(ValueError):
+                GridConfig(control_counts=counts)
         controls = ControlGrid(self.cfg, self.grid_cfg)
         with self.assertRaises(ValueError):
             controls.p(15)
 
-    def test_single_value_inputs_use_midpoints(self):
-        controls = ControlGrid(self.cfg, GridConfig(input_counts=(1, 1)))
+    def test_single_value_controls_use_midpoints(self):
+        controls = ControlGrid(self.cfg, GridConfig(control_counts=(1, 1)))
         self.assertEqual(controls.p(0), (0.5, 0.0))
 
 

@@ -14,7 +14,7 @@ Group 1 should provide the continuous dynamics, state cells, finite controls, ab
 | --- | --- | --- |
 | Robot dynamics | Correct | Implement the three-state unicycle, including the sampling period and bounded disturbances. |
 | State discretization and `q` | Correct | Fix cell boundaries, integer IDs, angle periodicity, and the outside state. |
-| Input discretization and `p` | Correct | Fix the actual input values and their enumeration order. |
+| Control discretization and `p` | Correct | Fix the actual control values and their enumeration order. |
 | Reachable enclosures `Y` | Correct and essential | Enclose every initial point in the cell and every allowed disturbance. Center simulation alone is insufficient. |
 | Group 2 constructs `g` | Correct | Preserve all possible successors, including exit from the workspace. |
 | Group 3 reuses reachability | Correct | Group 2 must expose a solver that also works on product states. |
@@ -45,19 +45,19 @@ All three updates use the old state. This is the paper's discrete update, not an
 | Angular velocity | `[-1.0, 1.0]` |
 | Disturbance set | `[-0.05, 0.05]^3` |
 | State grid | `100 x 100 x 30` cells |
-| Input grid | `3 x 5` values |
+| Control grid | `3 x 5` values |
 | Interior cells | `300,000` |
 | Total symbolic states | `300,001`, including outside state `0` |
-| Symbolic inputs | `15` |
+| Symbolic controls | `15` |
 
-Uniform input sampling including endpoints gives
+Uniform control sampling including endpoints gives
 
 ```text
 v_values     = [0.25, 0.625, 1.0]
 omega_values = [-1.0, -0.5, 0.0, 0.5, 1.0]
 ```
 
-The model has no zero-speed or reverse-speed input. Do not add one silently. The disturbance bounds are sets of allowed values; there is no probability distribution in the abstraction problem. A random distribution can be chosen later for simulation.
+The model has no zero-speed or reverse-speed control. Do not add one silently. The disturbance bounds are sets of allowed values; there is no probability distribution in the abstraction problem. A random distribution can be chosen later for simulation.
 
 The workspace map has two positional dimensions, but the robot's **state has three dimensions**. A 2D plot is entirely compatible with the full model. A model containing only `(px, py)` and independently commanded horizontal/vertical velocities is a different model.
 
@@ -142,7 +142,7 @@ class RobotConfig:
 @dataclass(frozen=True)
 class GridConfig:
     state_counts: tuple[int, int, int]
-    input_counts: tuple[int, int]
+    control_counts: tuple[int, int]
 
 def paper_config() -> tuple[RobotConfig, GridConfig]: ...
 def demo_config() -> tuple[RobotConfig, GridConfig]: ...
@@ -184,10 +184,10 @@ Validate lower <= upper and finite coordinates. Degenerate boxes are allowed: si
 
 ### `robot_model.py`: the physical one-step function
 
-Provide a small `UnicycleModel` that holds `RobotConfig`:
+Provide a small `RealModel` that holds `RobotConfig`:
 
 ```python
-class UnicycleModel:
+class RealModel:
     def step_unwrapped(self, x, u, w): ...
     def step(self, x, u, w): ...
     def valid_control(self, u) -> bool: ...
@@ -219,7 +219,7 @@ class UniformStateGrid:
 
 class ControlGrid:
     def p(self, sigma: int): ...
-    def iter_input_ids(self): ...
+    def iter_control_ids(self): ...
 ```
 
 Adopt the following explicit indexing contract. Other conventions are valid, but every group must use the same one.
@@ -231,12 +231,12 @@ cell indices: ix = 0, ..., Nx-1, etc.
 
 xi = 1 + ((ix * Ny + iy) * Ntheta + itheta)
 
-input IDs: sigma = 0, ..., Nv * Nomega - 1
+control IDs: sigma = 0, ..., Nv * Nomega - 1
 sigma = iv * Nomega + iomega
 p(sigma) = (v_values[iv], omega_values[iomega])
 ```
 
-The angular index varies fastest in state enumeration; the angular input varies fastest in control enumeration. Derive the inverse with integer division/remainders. Do not infer enumeration order from dictionary insertion or unordered sets.
+The angular index varies fastest in state enumeration; the angular control varies fastest in control enumeration. Derive the inverse with integer division/remainders. Do not infer enumeration order from dictionary insertion or unordered sets.
 
 Boundary rules:
 
@@ -256,15 +256,15 @@ Providing this grid-intersection helper does not transfer ownership of transitio
 Expose:
 
 ```python
-def derivative_bounds(model: UnicycleModel, u=None): ...
+def derivative_bounds(model: RealModel, u=None): ...
 
 def reachable_box_unwrapped(
-    cell: Box, u, model: UnicycleModel
+    cell: Box, u, model: RealModel
 ) -> Box: ...
 
 def reachable_set(
     xi: int, sigma: int, grid: UniformStateGrid,
-    controls: ControlGrid, model: UnicycleModel
+    controls: ControlGrid, model: RealModel
 ) -> ReachableSet: ...
 
 def iter_reachable_sets(grid, controls, model, state_ids=None): ...
@@ -295,7 +295,7 @@ Dx = [[1, 0, tau * v_max],
 Dw = tau * I_3
 ```
 
-Here `v_max = 1.0` bounds the magnitude of all allowed linear inputs. These bounds follow because the angular derivatives of the position update are `-tau*v*sin(theta)` and `tau*v*cos(theta)`. For a fixed symbolic input, replacing `v_max` by `abs(v)` is a valid tighter option; record that change in the method metadata. Use the global bound first to match the paper's construction.
+Here `v_max = 1.0` bounds the magnitude of all allowed linear controls. These bounds follow because the angular derivatives of the position update are `-tau*v*sin(theta)` and `tau*v*cos(theta)`. For a fixed symbolic control, replacing `v_max` by `abs(v)` is a valid tighter option; record that change in the method metadata. Use the global bound first to match the paper's construction.
 
 For the paper grid and global bound:
 
@@ -355,13 +355,13 @@ lower:             shape (B,3), float
 upper:             shape (B,3), float
 outside_possible:  shape (P,), bool
 
-pair_id = (xi - 1) * n_inputs + sigma
+pair_id = (xi - 1) * n_controls + sigma
 boxes for record j are lower/upper[offsets[j]:offsets[j+1]]
 ```
 
 Use `allow_pickle=False` when loading; no object arrays are needed. Preserve multiple boxes for periodic wrapping. Include a schema version, model ID such as `unicycle_discrete_v1`, all physical bounds, sampling period, cell counts, exact control values/order, state-ID formula, angle convention, outside-state convention, method identifier, numerical enclosure policy, chunk list, and a configuration fingerprint. Reject incompatible saved data.
 
-At the paper resolution, there are 4.5 million cell-input pairs. Just six float64 bounds per pair require 216,000,000 bytes, about 206 MiB, before periodic splits, indices, and Python overhead. A dictionary of nested objects can be substantially larger. Process batches and let Group 2 turn enclosures into sparse successor lists without keeping both complete representations in memory. Avoid a dense state-by-input-by-state tensor.
+At the paper resolution, there are 4.5 million cell-control pairs. Just six float64 bounds per pair require 216,000,000 bytes, about 206 MiB, before periodic splits, indices, and Python overhead. A dictionary of nested objects can be substantially larger. Process batches and let Group 2 turn enclosures into sparse successor lists without keeping both complete representations in memory. Avoid a dense state-by-control-by-state tensor.
 
 ### `__init__.py`: package entry points
 
@@ -375,7 +375,7 @@ Write a small summary with the selected configuration, method, number of pairs a
 
 ### `scripts/build_reachable_sets.py`: optional batch export
 
-Accept a configuration profile, output directory, and batch size. Iterate over interior state-input pairs, write validated chunks using `data_io.py`, and record metadata. It orchestrates existing functions; it should not contain a second implementation of the robot or enclosure formula. Add it only after the small demonstration and core verification work.
+Accept a configuration profile, output directory, and batch size. Iterate over interior state-control pairs, write validated chunks using `data_io.py`, and record metadata. It orchestrates existing functions; it should not contain a second implementation of the robot or enclosure formula. Add it only after the small demonstration and core verification work.
 
 ### Project and documentation files
 
@@ -395,7 +395,7 @@ The handoff should consist of callable interfaces and a verified small example, 
 
 ```python
 robot_cfg, grid_cfg = paper_config()
-model = UnicycleModel(robot_cfg)
+model = RealModel(robot_cfg)
 grid = UniformStateGrid(robot_cfg, grid_cfg)
 controls = ControlGrid(robot_cfg, grid_cfg)
 
@@ -417,7 +417,7 @@ if Y.outside_possible:
     successors.add(0)
 ```
 
-The helper enumerates interior cells only. It must handle the circular seam and never drop a possible successor at a boundary. Group 2 defines `g(0, sigma) = {0}` for all inputs and excludes `0` from successful/safe sets. This absorbing failure state is a modeling convention for the specification; Group 1 does not compute a finite reachable box for its unbounded complement.
+The helper enumerates interior cells only. It must handle the circular seam and never drop a possible successor at a boundary. Group 2 defines `g(0, sigma) = {0}` for all controls and excludes `0` from successful/safe sets. This absorbing failure state is a modeling convention for the specification; Group 1 does not compute a finite reachable box for its unbounded complement.
 
 Group 2's predecessor should use
 
@@ -436,7 +436,7 @@ The following tests protect the mathematical contract. They are more important t
 
 | Test file | Cases to cover |
 | --- | --- |
-| `test_robot_model.py` | Straight motion at heading `0`; straight motion at `pi/2`; simultaneous updates using the old heading; non-unit `tau`; disturbance contributions multiplied by `tau`; angular wrapping; workspace exit preserved; invalid inputs. |
+| `test_robot_model.py` | Straight motion at heading `0`; straight motion at `pi/2`; simultaneous updates using the old heading; non-unit `tau`; disturbance contributions multiplied by `tau`; angular wrapping; workspace exit preserved; invalid arguments. |
 | `test_geometry.py` | Disjoint/touching/contained boxes; invalid bounds; periodic normalization; seam crossing; exact seam endpoint; full-turn coverage. |
 | `test_discretization.py` | ID/index round trips; `q(cell_center(xi)) == xi`; both workspace endpoints; exact internal edges; out-of-domain points; `q(...,pi) == q(...,-pi)`; exact control values and enumeration order; intersection on grid faces. |
 | `test_overapproximation.py` | Expected derivative matrices and radii; fixed analytic cases; cell corners and disturbance extremes; random containment checks; intervals containing a trig extremum; exact angular seam contact; workspace exits; invalid outside-ID request. |
@@ -456,7 +456,7 @@ Before calling Group 1 complete, deliver:
 
 A full cache of all 4.5 million enclosures is useful only if agreed with Group 2; the streaming API can be the primary deliverable.
 
-An effective two-person division is: one person owns the dynamics, configurations, state/input grids, and their tests; the other owns geometry/periodicity, overapproximation, and their tests. Agree on the `Box`, `q`, `p`, and ID contracts together first. Share the region data, demo, and handoff documentation, then review each other's boundary behavior.
+An effective two-person division is: one person owns the dynamics, configurations, state/control grids, and their tests; the other owns geometry/periodicity, overapproximation, and their tests. Agree on the `Box`, `q`, `p`, and ID contracts together first. Share the region data, demo, and handoff documentation, then review each other's boundary behavior.
 
 ## 7. Brief continuation for the other groups
 

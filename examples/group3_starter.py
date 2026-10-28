@@ -34,7 +34,7 @@ def main() -> None:
     print(json.dumps({
         "toy_initial_states": fixture["initial_states"],
         "toy_labels": {str(xi): toy_label(xi, fixture) for xi in fixture["states"]},
-        "toy_successors_from_1_input_0": sorted(toy_successors(1, 0, fixture)),
+        "toy_successors_from_1_control_0": sorted(toy_successors(1, 0, fixture)),
         "robot_example": {"cell": target_cell, "outside": info["outside"],
                           "contained_in": sorted(info["contained_in"]),
                           "intersects": sorted(info["intersects"])},

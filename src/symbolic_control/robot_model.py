@@ -7,7 +7,7 @@ from .config import RobotConfig
 from .geometry import Box, as_vector, wrap_angle
 
 
-class UnicycleModel:
+class RealModel:
     def __init__(self, config: RobotConfig):
         self.config = config
         self._controls = Box(config.control_lower, config.control_upper)
@@ -31,7 +31,7 @@ class UnicycleModel:
         control = as_vector(u, 2, "control")
         disturbance = as_vector(w, 3, "disturbance")
         if not self.valid_control(control):
-            raise ValueError("Control is outside the allowed input bounds")
+            raise ValueError("Control is outside the allowed control bounds")
         if not self.valid_disturbance(disturbance):
             raise ValueError("Disturbance is outside the allowed disturbance bounds")
         v, omega = control

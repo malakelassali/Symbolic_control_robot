@@ -1,4 +1,4 @@
-"""Stable integer state/input IDs, unique point lookup and closed-cell queries."""
+"""Stable integer state/control IDs, unique point lookup and closed-cell queries."""
 
 from bisect import bisect_left, bisect_right
 from itertools import product
@@ -113,15 +113,15 @@ class ControlGrid:
         self.grid_config = grid_config
         values = []
         for lo, hi, n in zip(robot_config.control_lower, robot_config.control_upper,
-                             grid_config.input_counts):
+                             grid_config.control_counts):
             values.append(((lo + hi) / 2,) if n == 1 else _edges(lo, hi, n - 1))
         self.v_values, self.omega_values = values
-        self.n_inputs = prod(grid_config.input_counts)
+        self.n_controls = prod(grid_config.control_counts)
 
-    def iter_input_ids(self) -> range:
-        return range(self.n_inputs)
+    def iter_control_ids(self) -> range:
+        return range(self.n_controls)
 
     def p(self, sigma: int) -> tuple[float, float]:
-        _integer(sigma, 0, self.n_inputs - 1, "input ID")
+        _integer(sigma, 0, self.n_controls - 1, "control ID")
         iv, iomega = divmod(sigma, len(self.omega_values))
         return self.v_values[iv], self.omega_values[iomega]

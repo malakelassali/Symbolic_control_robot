@@ -1,6 +1,6 @@
 # Group 1 starter, version 0.1
 
-This first handoff gives Groups 2 and 3 working data and interfaces for the robot project while Group 1 continues development. It implements the paper's three-state discrete unicycle, state/input grids, one-step growth-bound enclosures, periodic headings, and the region geometry.
+This first handoff gives Groups 2 and 3 working data and interfaces for the robot project while Group 1 continues development. It implements the paper's three-state discrete unicycle, state/control grids, one-step growth-bound enclosures, periodic headings, and the region geometry.
 
 It also provides a small labeled artificial graph for testing the other groups' algorithms. Group 2's synthesis algorithms and Group 3's mission automaton are their own next steps.
 
@@ -44,11 +44,11 @@ Share this whole folder, or the supplied source ZIP. The ZIP contains source, ex
 
 ```python
 from symbolic_control import (
-    demo_config, UnicycleModel, UniformStateGrid, ControlGrid, reachable_set,
+    demo_config, RealModel, UniformStateGrid, ControlGrid, reachable_set,
 )
 
 robot_cfg, grid_cfg = demo_config()
-model = UnicycleModel(robot_cfg)
+model = RealModel(robot_cfg)
 grid = UniformStateGrid(robot_cfg, grid_cfg)
 controls = ControlGrid(robot_cfg, grid_cfg)
 
@@ -94,9 +94,9 @@ theta_raw = theta + tau * (omega + wtheta)
 theta_next = wrap_angle(theta_raw)
 ```
 
-Both profiles use position bounds `[0,10]^2`, heading on the circle, `tau=1`, angular input bounds `[-1,1]`, and disturbance bounds `[-0.05,0.05]^3`. The working `demo` profile and default `RobotConfig` allow linear speed in `[0,1]`. The `paper` profile preserves the reference bounds `[0.25,1]`.
+Both profiles use position bounds `[0,10]^2`, heading on the circle, `tau=1`, angular control bounds `[-1,1]`, and disturbance bounds `[-0.05,0.05]^3`. The working `demo` profile and default `RobotConfig` allow linear speed in `[0,1]`. The `paper` profile preserves the reference bounds `[0.25,1]`.
 
-| Profile | Interior cells | States including outside | Inputs |
+| Profile | Interior cells | States including outside | Controls |
 | --- | --- | --- | --- |
 | `demo` | `20*20*12 = 4,800` | 4,801 | 15 |
 | `paper` | `100*100*30 = 300,000` | 300,001 | 15 |

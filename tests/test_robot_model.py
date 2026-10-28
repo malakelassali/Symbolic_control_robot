@@ -3,12 +3,12 @@ from math import pi
 import unittest
 
 from tests import _support
-from symbolic_control import RobotConfig, UnicycleModel, wrap_angle
+from symbolic_control import RobotConfig, RealModel, wrap_angle
 
 
 class RobotModelTests(unittest.TestCase):
     def setUp(self):
-        self.model = UnicycleModel(RobotConfig())
+        self.model = RealModel(RobotConfig())
 
     def assertVectorAlmostEqual(self, actual, expected):
         for a, b in zip(actual, expected):
@@ -29,7 +29,7 @@ class RobotModelTests(unittest.TestCase):
                                      (1.02, 1.99, 0.3))
 
     def test_nonunit_tau_scales_motion_and_disturbance(self):
-        model = UnicycleModel(replace(RobotConfig(), tau=0.5))
+        model = RealModel(replace(RobotConfig(), tau=0.5))
         self.assertVectorAlmostEqual(model.step((1, 2, 0), (1, 0.5), (0.02, -0.04, 0.02)),
                                      (1.51, 1.98, 0.26))
 
