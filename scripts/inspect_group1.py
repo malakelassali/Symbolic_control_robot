@@ -60,11 +60,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", choices=("demo", "paper"), default="demo")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--plot", type=Path, help="Plot this exact computation to an image")
+    parser.add_argument("--show", action="store_true", help="Also open the plot window")
     args = parser.parse_args()
+    if args.show and args.plot is None:
+        parser.error("--show requires --plot PATH")
     payload = handoff_payload(args.profile)
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    if args.plot is not None:
+        from scripts.plot_robot_computation import plot_handoff
+        plot_handoff(payload, args.plot, show=args.show)
     print(json.dumps({
         "profile": payload["profile"], "interior_cells": payload["n_cells"],
         "states_including_outside": payload["n_states_including_outside"],
@@ -76,6 +83,7 @@ def main() -> None:
                    "successor_count": len(record["candidate_successors"])}
                   for record in payload["records"]],
         "output": str(args.output) if args.output is not None else None,
+        "plot": str(args.plot) if args.plot is not None else None,
     }, indent=2))
 
 

@@ -2,6 +2,8 @@
 
 This is the implemented contract for the robot starter. The public imports are in `symbolic_control`. Python 3.10+ and the standard library suffice. Vectors are returned as immutable tuples of floats; callers may pass finite numeric iterables of the required length.
 
+The optional end-to-end mission integration is documented at the end of this file. It requires NumPy and Matplotlib; the original handoff API and fixture keep their global enclosure default.
+
 ## Configurations and constructors
 
 ```python
@@ -13,7 +15,7 @@ grid = UniformStateGrid(robot_cfg, grid_cfg)
 controls = ControlGrid(robot_cfg, grid_cfg)
 ```
 
-Use the same configurations for all three objects. The working `demo` profile and default `RobotConfig` allow linear speed in `[0,1]`; the `paper` profile retains `[0.25,1]`. They also use different state-grid resolutions. Other physical bounds and the dynamics are shared. **Cell IDs from different profiles cannot be mixed.** `reachable_set` rejects mismatched configurations.
+Use the same configurations for all three objects. Both profiles and the default `RobotConfig` allow linear speed in `[0.25,1]`, matching the paper. The profiles differ only in state-grid resolution. **Cell IDs from different profiles cannot be mixed.** `reachable_set` rejects mismatched configurations.
 
 The current robot configuration fixes its angular bounds at `(-pi, pi)`. State/control/disturbance dimensions are 3/2/3. Invalid shapes, nonfinite values, invalid bounds, invalid integer IDs and invalid control/disturbance values raise `ValueError`. State IDs are Python integers; booleans and floats are not accepted as IDs.
 
@@ -40,15 +42,17 @@ Point lookup `grid.q(x)` normalizes heading to `[-pi,pi)`. Position bins are lef
 For the standard profiles, `controls.p(sigma)` enumerates:
 
 ```text
-v, demo:  (0.0, 0.5, 1.0)
+v, demo:  (0.25, 0.625, 1.0)
 v, paper: (0.25, 0.625, 1.0)
 omega: (-1.0, -0.5, 0.0, 0.5, 1.0)
 
-demo:  p(0) = (0.0, -1.0),  p(7) = (0.5, 0.0),   p(14) = (1.0, 1.0)
+demo:  p(0) = (0.25, -1.0), p(7) = (0.625, 0.0), p(14) = (1.0, 1.0)
 paper: p(0) = (0.25, -1.0), p(7) = (0.625, 0.0), p(14) = (1.0, 1.0)
 ```
 
 Custom positive control counts are supported. A count of one selects the corresponding interval's midpoint. The supplied profiles use counts `(3,5)`.
+
+Recompute saved transition data and policies built with linear bounds `[0,1]`. The same control IDs now select speeds 0.25 and 0.625 where they previously selected 0 and 0.5. Policy caches include their robot configuration and reject a mismatched configuration. The run script's `--rebuild` option regenerates a policy for the current model. Earlier winning-set counts apply to their recorded control configuration.
 
 `model.step(x,u,w)` returns the successor with wrapped heading. `model.step_unwrapped(x,u,w)` returns the same update before wrapping. Both use the old heading for positional updates, apply `tau` to the control and disturbance terms, and preserve positions beyond the workspace. Disturbance is explicit; there is no implicit random sampling.
 
@@ -154,3 +158,37 @@ The mission is: visit R1 or R2, exclusively, then R3, while avoiding R4. Group 3
 `examples/data/robot_handoff_demo.json` has schema `group1-handoff-0.1` and `complete_transition_table: false`. It stores configurations, ID formulas, controls, numerical status, region geometry and exactly three selected pairs. Each record has a source cell, control, reachable box union, exit flag, candidate successors and region predicates.
 
 It is a readable fixture for integration, not a full abstraction cache. Use the callable API for additional pairs. A future version may add chunked storage; it should preserve the established semantics or explicitly increment the contract version.
+
+## Optional finite-mission synthesis and closed-loop runs
+
+`python scripts/run_robot.py --show` synthesizes and executes the exclusive R1-or-R2-then-R3 mission. It uses `reachable_set(..., method="control")`; the optional method replaces the global `vmax` derivative coefficient by the absolute value of the actual fixed control speed. The remaining formula, disturbance bounds, numerical guards, circular splitting, outside state, and closed-cell intersection semantics are identical. Omitting the keyword preserves `method="global"` and the version 0.1 fixture.
+
+`BoxTransitions` in `symbolic_control.synthesis` obtains its positional ranges and angular unions from `reachable_box_unwrapped(..., method="control")`. Separability of this unicycle's component bounds allows storing x ranges by `(v, ix, itheta)`, y ranges by `(v, iy, itheta)`, and circular heading ranges by `(omega, itheta)`. A padded summed-volume array checks whether every cell in each Cartesian successor box is solved. Exit flags invalidate actions even when some interior successors are solved. Regression tests compare this operator to the scalar box/grid API, including boundaries and circular seams.
+
+Reachability starts from target cells and adds only safe cells with an action whose nonempty successor set lies in previous layers or in a winning successor memory mode. The stored rank strictly decreases while memory remains unchanged; a goal observation advances to a winning continuation mode. This establishes finite-prefix safety without requiring a separate infinite-horizon safety fixed point.
+
+The default `--branch auto` uses `FeedbackMissionPolicy` with one common mode 0 (neither visited), mode 1 (R1 visited), mode 2 (R2 visited), and terminal mode 4. It never selects a branch at initialization. Compute each post-visit continuation first, then synthesize one common initial policy that can reach either region. Each actual first visit updates memory from measured-state region membership. The continuation excludes the other first region, as required by the project specification.
+
+For a successor cell intersecting R1, require that it is winning in mode 1; likewise an R2 intersection requires a mode-2 winning continuation. If that cell is not wholly contained in a first region, it may also leave memory unchanged, so require that it is already solved in mode 0. This universally checks ambiguous boundary observations without either discarding the boundary or prematurely choosing a region. After each real model update, observe the measured successor before choosing the next action. Finite acceptance stops the simulation; post-completion infinite safety is not claimed.
+
+Explicit `--branch R1`/`--branch R2` requests retain the separate fixed-order controllers. These are optional alternatives, never selected for default automatic runs. Their legacy phases differ from `FeedbackMissionPolicy`; cache schemas and filenames prevent a legacy startup-commitment policy being reused for automatic feedback mode.
+
+### User-defined four-zone geometry
+
+`RobotZones` is the shared immutable geometry for configurable runs. `RobotZones.from_dict(data)` accepts exactly R1/R2/R3/R4, each with `lower: [xmin, ymin]` and `upper: [xmax, ymax]`. Internally these become three-dimensional `Box` objects spanning `[-pi, pi]`. Positive area, finite coordinates and disjoint closed rectangles are required; overlap and shared boundaries are rejected. `validate_workspace(config)` checks positional containment. `validate_grid(grid)` additionally requires at least one whole positional cell in each goal. These checks do not establish mission reachability.
+
+Pass the same `zones=RobotZones(...)` to `synthesize_mission`, `load_policy`, and `RobotRunTrace`. Policies retain it as `policy.zones`; synthesis masks, measured observations, logs and plots all use this geometry. Omitting it preserves the original paper geometry. The Group 1 handoff's `paper_regions()` and `region_relations(cell)` keep their paper defaults.
+
+`scripts/run_robot.py --interactive-zones` prompts for `xmin ymin xmax ymax` for all four roles. `--zones FILE` loads JSON instead; these options are mutually exclusive. `--validate-only` checks geometry, grid and the initial cell before saving the normalized `robot-zones.json` without synthesis. Forbidden-zone intersections of the initial cell are rejected, including contact. A geometrically valid start may still be outside the computed winning set.
+
+Policy schemas `mission-policy-4` and `feedback-mission-policy-2` store the full zone coordinates alongside robot/grid configuration and mode. Filenames also include a geometry fingerprint so different layouts can coexist; full metadata comparison prevents accidental reuse even if fingerprints collide. Legacy policy schemas are incompatible. Forced branches compute only their own before/after stages, with unused phase arrays marked losing; phase IDs remain stable. Feedback synthesis precomputes fixed continuation masks, preserving the same universal successor condition.
+
+### Local browser interface
+
+`scripts/robot_ui.py` serves a buildless browser client on loopback. `POST /api/jobs` validates the same geometry, grid and initial-state contract before launching `scripts/run_robot.py` in a subprocess. Requests specify `zones`, `initial_state`, `branch`, `runs` (0–100) and `seed` (0–4294967295). The grid is fixed to the full paper profile. `GET /api/jobs/<id>` returns bounded progress logs, status, elapsed time, submitted inputs and the completed experiment summary. `POST /api/jobs/<id>/cancel` terminates the worker; only one job can run at once.
+
+Successful jobs expose their actual PNG via `/api/jobs/<id>/plot` and actual run JSON via `/api/jobs/<id>/data`. Output paths are generated by the server, not accepted from the browser. The server pins Host/Origin to its loopback address and requires the per-session token from `/api/config` in the `X-Robot-Token` header for mutations. It exposes only explicit assets/endpoints, with no general workspace file serving. The client also validates geometry for immediate feedback; server validation remains authoritative.
+
+The CLI's optional `--cache-dir` separates reusable policies from per-run outputs, allowing UI jobs to share caches without overwriting one another's plots or logs. The UI calls the existing CLI computation and plotting functions; it supplies no alternate controller or invented path.
+
+`RobotRunTrace.step(sigma, w)` performs one actual model update and records its inputs/output. `robot-run-0.1` logs include exact states, controls, disturbances, cell IDs and optional mission annotations. The plotting function draws only logged positions and validates their consistency with the model. It does not create additional simulated runs. `scripts/run_robot.py` checks every distinct used action through the scalar reachable-set API for nonempty successors, no exit, strict rank decrease over successors that can keep the current mode, and winning continuation ranks for every possible changed mode. Floating-point numerical limitations from the core handoff continue to apply. All trials use the same deterministic feedback policy and initial state; randomness is exclusively in the bounded disturbances. No distribution of first-region outcomes is imposed.

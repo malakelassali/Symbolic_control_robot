@@ -22,11 +22,12 @@ class RobotModelTests(unittest.TestCase):
     def test_old_heading_is_used_for_position(self):
         self.assertVectorAlmostEqual(self.model.step((1, 2, 0), (1, 1), (0, 0, 0)), (2, 2, 1))
 
-    def test_zero_speed_allows_turning_and_preserves_disturbance_drift(self):
-        self.assertVectorAlmostEqual(self.model.step((1, 2, 0.3), (0, 0.5), (0, 0, 0)),
-                                     (1, 2, 0.8))
-        self.assertVectorAlmostEqual(self.model.step((1, 2, 0.3), (0, 0), (0.02, -0.01, 0)),
-                                     (1.02, 1.99, 0.3))
+    def test_minimum_linear_speed_is_accepted_and_lower_speeds_are_rejected(self):
+        self.assertVectorAlmostEqual(self.model.step((1, 2, 0), (0.25, 0.5), (0.02, -0.01, 0)),
+                                     (1.27, 1.99, 0.5))
+        for speed in (0.0, 0.249999):
+            with self.subTest(speed=speed), self.assertRaises(ValueError):
+                self.model.step((1, 2, 0), (speed, 0), (0, 0, 0))
 
     def test_nonunit_tau_scales_motion_and_disturbance(self):
         model = RealModel(replace(RobotConfig(), tau=0.5))

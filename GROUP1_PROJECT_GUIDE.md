@@ -2,7 +2,7 @@
 
 Prepared on 28 October 2026. Scope: the robot in Section 3 of the supplied paper. Your team also has the circular-building task, but the design below develops only the robot work. This is a file-by-file implementation specification; the proposed Python modules are not implemented by this document.
 
-**Implementation update:** a version 0.1 starter now exists in this workspace. See `README.md` for the implemented subset and runnable commands, and `docs/interface_contract.md` for its exact handoff contract. Its working demo allows minimum linear speed 0; the explicitly named paper profile retains 0.25. This guide remains the broader target architecture based on the paper; optional dependencies and later-stage files described below are not all part of the starter.
+**Implementation update:** a version 0.1 starter now exists in this workspace. See `README.md` for the implemented subset and runnable commands, and `docs/interface_contract.md` for its exact handoff contract. Both robot profiles use the paper's minimum linear speed of 0.25 and sampled speeds `(0.25, 0.625, 1)`. The profiles differ only in state-grid resolution. This guide remains the broader target architecture based on the paper; optional dependencies and later-stage files described below are not all part of the starter.
 
 ## 1. Assessment of your proposed split
 
@@ -57,7 +57,7 @@ v_values     = [0.25, 0.625, 1.0]
 omega_values = [-1.0, -0.5, 0.0, 0.5, 1.0]
 ```
 
-The model has no zero-speed or reverse-speed control. Do not add one silently. The disturbance bounds are sets of allowed values; there is no probability distribution in the abstraction problem. A random distribution can be chosen later for simulation.
+Both project profiles use the paper's linear bounds `[0.25,1]`. The disturbance bounds are sets of allowed values; there is no probability distribution in the abstraction problem. A random distribution can be chosen later for simulation.
 
 The workspace map has two positional dimensions, but the robot's **state has three dimensions**. A 2D plot is entirely compatible with the full model. A model containing only `(px, py)` and independently commanded horizontal/vertical velocities is a different model.
 
@@ -148,7 +148,7 @@ def paper_config() -> tuple[RobotConfig, GridConfig]: ...
 def demo_config() -> tuple[RobotConfig, GridConfig]: ...
 ```
 
-`paper_config()` contains the values in Section 2 above. The implemented `demo_config()` uses `(20, 20, 12)` state cells and 15 controls, giving 4,800 interior states for development. The demo additionally allows zero linear speed, with sampled speeds `(0, 0.5, 1)`; the paper profile retains `(0.25, 0.625, 1)`. Its role is integration and debugging; do not assume that this coarse grid yields a nonempty winning controller.
+`paper_config()` uses `(100, 100, 30)` state cells and `demo_config()` uses `(20, 20, 12)`, giving 300,000 and 4,800 interior states respectively. Both use 15 controls with sampled linear speeds `(0.25, 0.625, 1)` and share the same physical configuration. Rebuild any transition data and controllers computed with zero-speed controls. The demo's role is integration and debugging; do not assume that its coarse grid yields a nonempty winning controller.
 
 Validate dimensions, finite numbers, positive sampling period, ordered bounds, and positive integer grid counts. Construct edges and control arrays in the relevant classes rather than independently repeating them across modules. Keep the named paper profile distinct from any changed experiment.
 

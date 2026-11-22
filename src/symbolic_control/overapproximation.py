@@ -31,13 +31,17 @@ def derivative_bounds(model: RealModel, u: Iterable[float] | None = None):
     return dx, dw
 
 
-def reachable_box_unwrapped(cell: Box, u: Iterable[float], model: RealModel) -> Box:
+def reachable_box_unwrapped(cell: Box, u: Iterable[float], model: RealModel,
+                            *, method: str = "global") -> Box:
     """Enclose a whole closed source cell and every allowed disturbance."""
     if cell.dimension != 3:
         raise ValueError("A robot cell must have three dimensions")
+    u = as_vector(u, 2, "control")
     disturbances = Box(model.config.disturbance_lower, model.config.disturbance_upper)
     center = model.step_unwrapped(cell.center, u, disturbances.center)
-    dx, dw = derivative_bounds(model)
+    if method not in ("global", "control"):
+        raise ValueError("Enclosure method must be global or control")
+    dx, dw = derivative_bounds(model, u if method == "control" else None)
     radii = tuple(fsum(dx[i][j] * cell.radius[j] + dw[i][j] * disturbances.radius[j]
                        for j in range(3)) for i in range(3))
     padding = tuple(NUMERICAL_PADDING * max(1.0, abs(c), r) for c, r in zip(center, radii))
@@ -46,13 +50,13 @@ def reachable_box_unwrapped(cell: Box, u: Iterable[float], model: RealModel) -> 
 
 
 def reachable_set(xi: int, sigma: int, grid: UniformStateGrid,
-                  controls: ControlGrid, model: RealModel) -> ReachableSet:
+                  controls: ControlGrid, model: RealModel, *, method: str = "global") -> ReachableSet:
     """Return a canonical box union; xi=0 has no finite enclosure and is rejected."""
     if grid.robot_config != model.config or controls.robot_config != model.config:
         raise ValueError("Model, state grid and control grid must share the same robot configuration")
     if grid.grid_config != controls.grid_config:
         raise ValueError("State and control grids must share the same grid configuration")
-    lifted = reachable_box_unwrapped(grid.cell_bounds(xi), controls.p(sigma), model)
+    lifted = reachable_box_unwrapped(grid.cell_bounds(xi), controls.p(sigma), model, method=method)
     cfg = model.config
     outside = any(lifted.lower[d] < cfg.state_lower[d] or lifted.upper[d] > cfg.state_upper[d]
                   for d in (0, 1))

@@ -1,4 +1,4 @@
-"""A zero-speed starter profile and an explicit paper-reference profile."""
+"""Paper robot parameters at demo and paper grid resolutions."""
 
 from dataclasses import dataclass
 from math import isfinite, pi
@@ -14,7 +14,7 @@ class RobotConfig:
     tau: float = 1.0
     state_lower: tuple[float, float, float] = (0.0, 0.0, -pi)
     state_upper: tuple[float, float, float] = (10.0, 10.0, pi)
-    control_lower: tuple[float, float] = (0.0, -1.0)
+    control_lower: tuple[float, float] = (0.25, -1.0)
     control_upper: tuple[float, float] = (1.0, 1.0)
     disturbance_lower: tuple[float, float, float] = (-0.05, -0.05, -0.05)
     disturbance_upper: tuple[float, float, float] = (0.05, 0.05, 0.05)
@@ -55,10 +55,10 @@ class GridConfig:
 
 
 def paper_config() -> tuple[RobotConfig, GridConfig]:
-    """Preserve the paper's positive minimum speed and full grid resolution."""
-    return RobotConfig(control_lower=(0.25, -1.0)), GridConfig()
+    """Use the paper's robot parameters and full grid resolution."""
+    return RobotConfig(), GridConfig()
 
 
 def demo_config() -> tuple[RobotConfig, GridConfig]:
-    """Coarse starter grid (4,800 cells), allowing zero commanded speed."""
+    """Use the paper's robot parameters on a coarse grid of 4,800 cells."""
     return RobotConfig(), GridConfig(state_counts=(20, 20, 12))
