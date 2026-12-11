@@ -1,4 +1,4 @@
-"""mission tests against abstraction starter, symbolic solver, vectorized draft."""
+"""Integration tests for symbolic abstraction and mission controller synthesis."""
 import unittest
 
 from tests._support import ROOT  # source path registered by existing suite

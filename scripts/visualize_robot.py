@@ -103,7 +103,7 @@ def main():
     parser.add_argument("--output", type=Path,
                         default=ROOT / "reports" / "robot-path.html")
     parser.add_argument("--fragment", action="store_true",
-                        help="Emit a fragment for inline display in Codex")
+                        help="Generate an embeddable HTML fragment")
     args = parser.parse_args()
     data = payload()
     template = (Path(__file__).with_name("robot_path_fragment.html")
