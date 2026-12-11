@@ -51,7 +51,7 @@ def main():
         else:
             model, grid, controls = make_robot(args.profile)
         aut = vectorized.automate_exemple()
-        print('Building ORIGINAL team transitions (not the waypoint demo)...',flush=True)
+        print('Building symbolic robot transitions (not the waypoint demo)...',flush=True)
         if args.transition_source == 'symbolic':
             print('Building CSR by calling symbolic robot_successors for EVERY pair...',flush=True)
             def g(xi, sigma):
