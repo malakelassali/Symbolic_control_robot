@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Robot mission lab</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="page-header">
+      <div><div class="eyebrow">SYMBOLIC CONTROL <span>/</span> LOCAL WORKSPACE</div>
+        <h1>Robot mission lab</h1>
+        <p>Define four zones. Compute a controller. See the paths it actually takes.</p>
+      </div>
+      <div class="local-badge"><span aria-hidden="true">◈</span> Runs on your computer</div>
+    </header>
+
+    <div class="mission-strip"><span class="strip-label">THE MISSION</span>
+      <span>Visit <b class="r1-text">R1</b> or <b class="r2-text">R2</b></span>
+      <span class="strip-divider">/</span><span>Then reach <b class="r3-text">R3</b></span>
+      <span class="strip-divider">/</span><span>Avoid <b class="r4-text">R4</b> and the other first zone</span>
+    </div>
+
+    <aside id="startup-help" class="startup-help" role="status" aria-live="polite">
+      <h2>Start the local robot app</h2>
+      <p id="startup-message">In the project folder, double-click <strong>Start Robot UI.cmd</strong> and keep its terminal window open. Then open <a href="http://127.0.0.1:8765/">http://127.0.0.1:8765/</a>. Opening this HTML file on its own cannot run the controller.</p>
+      <noscript><p>JavaScript must be enabled for the zone editor and computation controls.</p></noscript>
+    </aside>
+
+    <main id="app-content" hidden>
+      <form id="mission-form" novalidate>
+        <div class="editor-grid">
+          <section class="card zone-card" aria-labelledby="zones-title">
+            <div class="card-heading"><div><h2 id="zones-title">Your zones</h2><p>Rectangle bounds in meters · workspace 0–10 m</p></div>
+              <button type="button" id="reset" class="text-button">Reset</button></div>
+            <fieldset id="zone-fields"><legend class="sr-only">Four zone rectangles</legend><div id="zones"></div></fieldset>
+            <div class="zone-tools"><button type="button" class="quiet-button" id="import-zones">Import JSON</button>
+              <button type="button" class="quiet-button" id="export-zones">Export zones</button>
+              <input type="file" id="zone-file" accept=".json,application/json" hidden></div>
+            <p class="field-note">Keep zones inside the map, with a gap between them.</p>
+          </section>
+
+          <section class="card map-card" aria-labelledby="map-title">
+            <div class="card-heading"><div><h2 id="map-title">Workspace preview</h2><p id="map-subtitle">Updates as you edit the coordinates</p></div>
+              <button type="button" id="pick-start" class="quiet-button" aria-pressed="false">Pick start on map</button></div>
+            <svg id="workspace" viewBox="0 0 600 540" role="img" aria-label="Preview of four zones and the robot's starting position"></svg>
+            <div class="map-legend"><span><i class="legend-start"></i>Robot start & heading</span><span>Each grid square = 1 m</span></div>
+          </section>
+        </div>
+
+        <section class="card settings-card" aria-labelledby="settings-title">
+          <div class="settings-heading"><h2 id="settings-title">Run settings</h2><p>Full-resolution controller · 300,000 cells</p></div>
+          <fieldset id="settings-fields"><legend class="sr-only">Initial state and simulation options</legend>
+            <div class="settings-grid">
+              <label>Start x <span>(m)</span><input id="start-x" type="number" min="0" max="10" step="0.1" value="0.5" required></label>
+              <label>Start y <span>(m)</span><input id="start-y" type="number" min="0" max="10" step="0.1" value="4.5" required></label>
+              <label>Heading <span>(rad)</span><input id="heading" type="number" step="0.1" value="0" required></label>
+              <label>First destination<select id="branch"><option value="auto">Either R1 or R2</option><option value="R1">R1 only</option><option value="R2">R2 only</option></select></label>
+              <label>Disturbed runs<input id="runs" type="number" min="0" max="100" step="1" value="50" required></label>
+              <label>Random seed<input id="seed" type="number" min="0" max="4294967295" step="1" value="7" required></label>
+            </div>
+          </fieldset>
+          <p class="field-note">One nominal run is always included. Disturbed runs test the same controller with bounded random disturbances.</p>
+        </section>
+
+        <div id="validation" class="validation" role="status" aria-live="polite"></div>
+        <div class="action-bar"><div><strong id="ready-label">Ready when you are</strong><p id="compute-note">A new layout usually takes about a minute. Saved layouts load faster.</p></div>
+          <div class="action-buttons"><button type="button" id="cancel" class="quiet-button" hidden>Cancel computation</button>
+            <button type="submit" id="compute" class="primary-button" disabled><span id="compute-label">Compute & visualize</span></button></div></div>
+      </form>
+
+      <section id="progress-panel" class="card progress-panel" hidden aria-labelledby="progress-title">
+        <div class="progress-heading"><span id="progress-spinner" class="spinner" aria-hidden="true"></span><h2 id="progress-title">Computing controller</h2><span id="elapsed">0 s</span></div>
+        <p id="progress-message" role="status" aria-live="polite">Preparing computation…</p>
+        <details><summary>Computation details</summary><pre id="progress-log"></pre></details>
+      </section>
+
+      <section id="results" class="card result-card" hidden aria-labelledby="results-title">
+        <div class="card-heading"><div><div class="eyebrow">COMPUTATION COMPLETE</div><h2 id="results-title">The paths your robot took</h2><p>Nominal and disturbed trajectories from the actual model.</p></div>
+          <div class="result-downloads"><a id="download-plot" class="quiet-button" download="robot-trajectories.png">Save plot</a><a id="download-data" class="quiet-button">Download run data</a></div></div>
+        <div class="result-stats" id="result-stats"></div>
+        <p id="result-context" class="field-note"></p>
+        <img id="result-image" alt="Computed nominal and disturbed robot trajectories in the four-zone workspace">
+        <p class="result-note">Lines connect discrete model samples. They do not establish collision safety between samples or for a physical robot footprint.</p>
+      </section>
+    </main>
+    <footer>Local computation · No cloud service or GPU required <span>R1 / R2 → R3 · avoid R4</span></footer>
+  </div>
+</body>
+</html>

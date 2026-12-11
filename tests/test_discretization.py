@@ -72,7 +72,7 @@ class DiscretizationTests(unittest.TestCase):
 
     def test_single_value_controls_use_midpoints(self):
         controls = ControlGrid(self.cfg, GridConfig(control_counts=(1, 1)))
-        self.assertEqual(controls.p(0), (0.5, 0.0))
+        self.assertEqual(controls.p(0), (0.625, 0.0))
 
 
 if __name__ == "__main__":

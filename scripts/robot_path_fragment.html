@@ -1,0 +1,188 @@
+<div id="robot-path-simulation">
+  <style>
+    #robot-path-simulation {display:grid;gap:calc(var(--font-size-base)*1);color:var(--foreground)}
+    #robot-path-simulation .rp-heading {padding-right:92px;display:grid;gap:calc(var(--font-size-base)*.25)}
+    #robot-path-simulation .rp-map {display:block;width:100%;max-width:620px;margin:auto;overflow:visible}
+    #robot-path-simulation .rp-time {display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    #robot-path-simulation .rp-readout {display:flex;gap:12px;flex-wrap:wrap}
+    #robot-path-simulation .rp-grid {stroke:var(--border);stroke-width:.6;opacity:.6}
+    #robot-path-simulation .rp-axis {fill:var(--muted-foreground)}
+    #robot-path-simulation .rp-label {fill:var(--foreground);font-weight:500}
+    #robot-path-simulation .rp-path {fill:none;stroke:var(--viz-series-1);stroke-linecap:round;stroke-linejoin:round}
+    #robot-path-simulation .rp-first {fill:var(--viz-series-2);fill-opacity:.18;stroke:var(--border);stroke-width:1}
+    #robot-path-simulation .rp-goal {fill:var(--viz-series-3);fill-opacity:.2;stroke:var(--border);stroke-width:1}
+    #robot-path-simulation .rp-forbidden {fill:var(--viz-series-4);fill-opacity:.14;stroke:var(--border);stroke-width:1}
+    #robot-path-simulation .rp-robot {fill:var(--viz-series-1);stroke:var(--background);stroke-width:1.5}
+  </style>
+  <div class="rp-heading">
+    <h2>Robot path & regions</h2>
+    <span class="text-small text-muted">Nominal demo · 1 s model steps · zero disturbance</span>
+  </div>
+  <div class="viz-controls">
+    <label class="form-label">Mission
+      <select class="form-select" data-rp="branch" aria-label="Choose the first region">
+        <option value="R1">R1 → R3</option><option value="R2">R2 → R3</option>
+      </select>
+    </label>
+    <label class="form-label">Playback
+      <select class="form-select" data-rp="speed">
+        <option value="1">1×</option><option value="4" selected>4×</option><option value="8">8×</option>
+      </select>
+    </label>
+    <label class="form-check"><input class="form-check-input" data-rp="grid" type="checkbox" checked><span class="form-check-label">State grid (x, y)</span></label>
+  </div>
+  <svg class="rp-map" data-rp="map" role="img" aria-labelledby="rp-title rp-desc">
+    <title id="rp-title">Unicycle robot in the 10 by 10 workspace</title>
+    <desc id="rp-desc">Two alternative missions visit either R1 at the top or R2 on the right, then R3 at the bottom, avoiding the central forbidden region R4. A triangle shows the robot heading. The pale line is the full demonstration route; the solid line is the traveled path.</desc>
+  </svg>
+  <div>
+    <div class="rp-time tabular-nums"><label for="rp-scrub">Model time <span data-rp="time">0 s</span></label><span data-rp="phase">Go to R1</span></div>
+    <input id="rp-scrub" data-rp="scrub" class="form-range" type="range" min="0" max="1" value="0" step="1" aria-label="Simulation model step">
+  </div>
+  <div class="viz-row">
+    <button class="btn btn-primary" type="button" data-rp="play">Play</button>
+    <button class="btn" type="button" data-rp="step">Step</button>
+    <span class="text-small text-muted tabular-nums" data-rp="counter"></span>
+  </div>
+  <div class="rp-readout text-small tabular-nums" data-rp="readout"></div>
+  <span class="sr-only" data-rp="announcement" aria-live="polite"></span>
+</div>
+<script>
+(() => {
+  const root = document.getElementById('robot-path-simulation');
+  const data = __ROBOT_DATA__;
+  const q = name => root.querySelector('[data-rp="' + name + '"]');
+  const svg = q('map');
+  const NS = 'http://www.w3.org/2000/svg';
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let branch = 'R1', index = 0, speed = 4, showGrid = true, playing = false;
+  let previousTime = null, fraction = 0, animation = null, width = 0;
+  let X, Y, robot, trail, dot, gridLayer;
+  const states = () => data.routes[branch];
+  const save = () => {
+    if (!window.openai?.setWidgetState) return;
+    window.openai.setWidgetState({modelContent:{mission:branch+' then R3',step:index,
+      state:states()[index].x,phase:states()[index].phase,nominal:true},
+      privateContent:{branch,index,speed,showGrid}}).catch(() => {});
+  };
+  const element = (tag, attrs, parent = svg, text) => {
+    const node = document.createElementNS(NS, tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+    if (text !== undefined) node.textContent = text;
+    parent.appendChild(node);
+    return node;
+  };
+  const path = rows => rows.map((r,i) => (i?'L':'M')+X(r.x[0]).toFixed(2)+','+Y(r.x[1]).toFixed(2)).join(' ');
+  function draw() {
+    const measured = svg.getBoundingClientRect().width;
+    if (measured < 100) return;
+    width = measured;
+    const left=35, top=18, size=width-53, bottom=38;
+    X = x => left+x/10*size;
+    Y = y => top+(10-y)/10*size;
+    svg.setAttribute('height',size+top+bottom);
+    // Use the actual CSS pixel dimensions so labels do not shrink on phones.
+    svg.setAttribute('viewBox','0 0 '+width+' '+(size+top+bottom));
+    svg.querySelectorAll('g').forEach(n=>n.remove());
+    const layer = element('g',{});
+    element('rect',{x:left,y:top,width:size,height:size,fill:'var(--muted)',opacity:.28},layer);
+    gridLayer = element('g',{'class':'rp-grid'},layer);
+    for (let a=.5;a<10;a+=.5) {
+      element('line',{x1:X(a),y1:Y(0),x2:X(a),y2:Y(10)},gridLayer);
+      element('line',{x1:X(0),y1:Y(a),x2:X(10),y2:Y(a)},gridLayer);
+    }
+    gridLayer.style.display=showGrid?'':'none';
+    element('rect',{x:left,y:top,width:size,height:size,fill:'none',stroke:'var(--border)','stroke-width':1},layer);
+    const tickStep = width<420?2:1;
+    for (let a=0;a<=10;a+=tickStep) {
+      element('text',{x:X(a),y:Y(0)+19,'text-anchor':'middle','class':'rp-axis text-small'},layer,a);
+      element('text',{x:X(0)-10,y:Y(a)+4,'text-anchor':'end','class':'rp-axis text-small'},layer,a);
+    }
+    element('text',{x:X(5),y:Y(0)+36,'text-anchor':'middle','class':'rp-axis text-small'},layer,'x (m)');
+    element('text',{x:12,y:12,'class':'rp-axis text-small'},layer,'y (m)');
+    const regionLayer=element('g',{},layer);
+    for (const [name,box] of Object.entries(data.regions)) {
+      const cls=name==='R4'?'rp-forbidden':name==='R3'?'rp-goal':'rp-first';
+      element('rect',{x:X(box.lower[0]),y:Y(box.upper[1]),
+        width:(box.upper[0]-box.lower[0])/10*size,height:(box.upper[1]-box.lower[1])/10*size,
+        'class':cls,'data-tooltip':name+' · x '+box.lower[0]+'–'+box.upper[0]+' m · y '+box.lower[1]+'–'+box.upper[1]+' m'},regionLayer);
+    }
+    // Every region has a direct label outside small boxes, readable at 320px.
+    element('text',{x:X(5.25),y:Y(9)+4,'class':'rp-label'},layer,'R1');
+    element('text',{x:X(9),y:Y(3.35),'text-anchor':'middle','class':'rp-label'},layer,'R2');
+    element('text',{x:X(3.25),y:Y(1)+4,'class':'rp-label'},layer,'R3');
+    element('text',{x:X(5),y:Y(5.2),'text-anchor':'middle','class':'rp-label'},layer,'R4');
+    element('text',{x:X(5),y:Y(5.2)+20,'text-anchor':'middle','class':'rp-axis text-small'},layer,'Forbidden');
+    element('path',{d:path(states()),'class':'rp-path','stroke-width':2,'stroke-dasharray':'4 5',opacity:.28,'pointer-events':'none'},layer);
+    trail=element('path',{'class':'rp-path','stroke-width':2.7,'pointer-events':'none'},layer);
+    dot=element('circle',{r:3,fill:'var(--viz-series-1)'},layer);
+    const start=states()[0].x;
+    element('circle',{cx:X(start[0]),cy:Y(start[1]),r:3,fill:'var(--foreground)'},layer);
+    element('text',{x:X(start[0])+8,y:Y(start[1])-8,'class':'rp-axis text-small'},layer,'Start');
+    robot=element('polygon',{points:'10,0 -7,-6 -4,0 -7,6','class':'rp-robot'},layer);
+    update();
+  }
+  function update(progress=0) {
+    const rows=states(), state=rows[index];
+    const next=rows[Math.min(index+1,rows.length-1)];
+    const x=state.x[0]+(next.x[0]-state.x[0])*progress;
+    const y=state.x[1]+(next.x[1]-state.x[1])*progress;
+    const delta=Math.atan2(Math.sin(next.x[2]-state.x[2]),Math.cos(next.x[2]-state.x[2]));
+    const angle=state.x[2]+delta*progress;
+    if (robot) {
+      robot.setAttribute('transform','translate('+X(x)+','+Y(y)+') rotate('+(-angle*180/Math.PI)+')');
+      trail.setAttribute('d',path(rows.slice(0,index+1))+(progress?'L'+X(x)+','+Y(y):''));
+      dot.setAttribute('cx',X(x));dot.setAttribute('cy',Y(y));
+    }
+    q('scrub').max=rows.length-1;q('scrub').value=index;
+    q('time').textContent=index+' s / '+(rows.length-1)+' s';
+    q('phase').textContent=state.phase;
+    q('counter').textContent='Step '+index+' of '+(rows.length-1);
+    q('readout').textContent='x '+state.x[0].toFixed(2)+' m · y '+state.x[1].toFixed(2)+
+      ' m · θ '+(state.x[2]*180/Math.PI).toFixed(0)+'° · Region: '+(state.labels.join(', ')||'free space');
+    q('step').disabled=index===rows.length-1;
+    q('play').textContent=playing?'Pause':index===rows.length-1?'Replay':'Play';
+  }
+  function announce() {q('announcement').textContent='Step '+index+'. '+states()[index].phase;}
+  function stop() {
+    playing=false;previousTime=null;fraction=0;
+    if(animation!==null) cancelAnimationFrame(animation);
+    animation=null;update();
+  }
+  function frame(now) {
+    if(!playing) return;
+    if(previousTime===null) previousTime=now;
+    fraction+=Math.min((now-previousTime)/1000,.1)*speed;
+    previousTime=now;
+    while(fraction>=1 && index<states().length-1) {fraction-=1;index++;}
+    if(index===states().length-1) {stop();announce();save();return;}
+    update(reducedMotion?0:fraction);
+    animation=requestAnimationFrame(frame);
+  }
+  q('play').addEventListener('click',()=> {
+    if(playing) {stop();announce();save();return;}
+    if(index===states().length-1) index=0;
+    playing=true;previousTime=null;fraction=0;update();save();
+    animation=requestAnimationFrame(frame);
+  });
+  q('step').addEventListener('click',()=>{stop();index=Math.min(index+1,states().length-1);update();announce();save();});
+  q('scrub').addEventListener('input',()=>{const value=Number(q('scrub').value);stop();index=value;update();announce();});
+  q('scrub').addEventListener('change',save);
+  q('branch').addEventListener('change',()=>{stop();branch=q('branch').value;index=0;draw();announce();save();});
+  q('speed').addEventListener('change',()=>{speed=Number(q('speed').value);save();});
+  q('grid').addEventListener('change',()=>{showGrid=q('grid').checked;gridLayer.style.display=showGrid?'':'none';save();});
+  function restore(saved) {
+    const s=saved?.privateContent;
+    if(!s || !data.routes[s.branch]) return;
+    stop();branch=s.branch;index=Math.max(0,Math.min(states().length-1,Math.floor(Number(s.index)||0)));
+    speed=[1,4,8].includes(s.speed)?s.speed:4;showGrid=s.showGrid!==false;
+    q('branch').value=branch;q('speed').value=String(speed);q('grid').checked=showGrid;draw();
+  }
+  restore(window.openai?.widgetState);
+  window.addEventListener('openai:set_globals',event=> {
+    if(event.detail?.globals?.widgetState) restore(event.detail.globals.widgetState);
+  });
+  new ResizeObserver(()=>{if(Math.abs(svg.getBoundingClientRect().width-width)>1) draw();}).observe(svg);
+  draw();
+})();
+</script>
