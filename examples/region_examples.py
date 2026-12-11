@@ -1,4 +1,4 @@
-"""Labeled toy data and robot region predicates for Group 3's own automaton."""
+"""Labeled toy data and robot region predicates for mission's own automaton."""
 
 import json
 from pathlib import Path
@@ -7,7 +7,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from examples.group2_starter import load_toy_model, make_robot, toy_successors
+from examples.transition_examples import load_toy_model, make_robot, toy_successors
 from symbolic_control import OUTSIDE_STATE, region_relations
 
 

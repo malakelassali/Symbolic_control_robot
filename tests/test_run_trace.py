@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from tests import _support
-from examples.group2_starter import make_robot
+from examples.transition_examples import make_robot
 from symbolic_control import RobotRunTrace, save_run_traces
 from symbolic_control.run_trace import run_payload, validate_run_payload
 

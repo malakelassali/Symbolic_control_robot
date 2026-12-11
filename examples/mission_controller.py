@@ -1,4 +1,4 @@
-"""Group 3: specification automaton, labeling L, memory h1 and winning-state synthesis.
+"""mission: specification automaton, labeling L, memory h1 and winning-state synthesis.
 
 Interface exposed to the other groups (see build_robot_controller):
     controller.h1(psi, xi)           -> int   (memory update, psi = delta(psi_prev, L(xi)))
@@ -9,9 +9,9 @@ Interface exposed to the other groups (see build_robot_controller):
 
 Closed loop (for the concretization):  xi = grid.q(x); psi = h1(psi, xi);
     sigma = pick from h2[(psi, xi)];  u = controls.p(sigma)
-All IDs are plain Python ints (group 1's grids reject numpy integers).
+All IDs are plain Python ints (abstraction's grids reject numpy integers).
 
-Usage:  python group3_synthesis.py --mode toy|demo|paper
+Usage:  python examples/mission_controller.py --mode toy|demo|paper
 """
 
 from __future__ import annotations
@@ -25,18 +25,18 @@ from pathlib import Path
 
 import numpy as np
 
-# Same path trick as group 1's starter (file in examples/); also works from the repo root.
+# Same path trick as abstraction's starter (file in examples/); also works from the repo root.
 _HERE = Path(__file__).resolve()
 for _p in (_HERE.parents[1], _HERE.parents[0]):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from examples.group2_starter import load_toy_model, toy_successors
+from examples.transition_examples import load_toy_model, toy_successors
 from symbolic_control import (OUTSIDE_STATE, ControlGrid, RealModel, UniformStateGrid,
                               demo_config, paper_config, reachable_set, region_relations)
 
 # --------------------------------------------------------------------------------------
-# 1. Label alphabet (group 1's vocabulary) and specification automaton
+# 1. Label alphabet (abstraction's vocabulary) and specification automaton
 # --------------------------------------------------------------------------------------
 LABELS = ["neutral", "R1", "R2", "R3", "R4", "outside"]
 LABEL_ID = {name: i for i, name in enumerate(LABELS)}
@@ -80,7 +80,7 @@ def automate_exemple() -> Automate:
 
 
 # --------------------------------------------------------------------------------------
-# 2. Labeling L (the mission decisions belong to group 3, see group 1's docstring)
+# 2. Labeling L (the mission decisions belong to mission, see abstraction's docstring)
 # --------------------------------------------------------------------------------------
 def robot_region_info(xi: int, grid: UniformStateGrid) -> dict:
     if type(xi) is not int:
@@ -136,7 +136,7 @@ def toy_to_csr(fixture: dict):
 
 
 def robot_to_csr(grid: UniformStateGrid, controls: ControlGrid, model: RealModel, progress: int = 0):
-    """Builds g from group 1's over-approximation (reachable_set + iter_intersecting_cells)."""
+    """Builds g from abstraction's over-approximation (reachable_set + iter_intersecting_cells)."""
     targets, offsets = array("i"), array("q", [0])
     for xi in range(grid.n_states):
         if progress and xi % progress == 0:
@@ -279,7 +279,7 @@ def validate_toy() -> Controller:
 
 
 def check_soundness(grid, controls, model, offsets, targets, n_samples=2000, seed=0) -> int:
-    """Theorem 1: the real successor cell must belong to g. A failure points at group 1's part."""
+    """Theorem 1: the real successor cell must belong to g. A failure points at abstraction's part."""
     rng = np.random.default_rng(seed)
     cfg, nc, bad = model.config, controls.n_controls, 0
     for _ in range(n_samples):
@@ -329,7 +329,7 @@ def run_robot(config_fn, n_runs: int = 200) -> None:
     if len(ctrl.Xi0) == 0:
         print("Xi0 is empty: refine the grid (remark 1) before suspecting the synthesis.")
         return
-    print("soundness violations (group 1):", check_soundness(grid, controls, model, offsets, targets))
+    print("soundness violations (abstraction):", check_soundness(grid, controls, model, offsets, targets))
     rng = np.random.default_rng(1)
     runs = []
     for xi in rng.choice(ctrl.Xi0, size=min(n_runs, len(ctrl.Xi0)), replace=False):

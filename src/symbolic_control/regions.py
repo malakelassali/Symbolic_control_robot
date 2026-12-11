@@ -1,4 +1,4 @@
-"""Shared paper region geometry; mission labeling decisions belong to Group 3."""
+"""Shared paper region geometry; mission labeling decisions belong to mission."""
 
 from math import pi
 

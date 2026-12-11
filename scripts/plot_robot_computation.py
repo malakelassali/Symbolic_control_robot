@@ -196,10 +196,10 @@ def main():
     if args.input:
         payload = json.loads(args.input.read_text(encoding="utf-8"))
     else:
-        from scripts.inspect_group1 import handoff_payload
+        from scripts.inspect_abstraction import handoff_payload
         payload = handoff_payload(args.profile)
     schema = payload.get("schema_version")
-    if schema == "group1-handoff-0.1":
+    if schema == "robot-abstraction-0.1":
         plot_handoff(payload, args.output, show=args.show)
     elif schema == "robot-run-0.1":
         plot_runs(payload, args.output, show=args.show)

@@ -1,7 +1,7 @@
 import unittest
 
 from tests import _support
-from examples.group2_starter import robot_successors as reference_successors
+from examples.transition_examples import robot_successors as reference_successors
 from symbolic_control import (
     RobotConfig,
     GridConfig,
@@ -42,7 +42,7 @@ class SymbolicModelTests(unittest.TestCase):
         for sigma in self.controls.iter_control_ids():
             self.assertEqual(self.transitions[(0, sigma)], {0})
 
-    def test_all_entries_match_group1_adapter(self):
+    def test_all_entries_match_abstraction_adapter(self):
         for (xi, sigma), successors in self.transitions.items():
             expected = reference_successors(
                 xi,

@@ -1,26 +1,26 @@
-"""Group 3 (Soukaina): robust mission synthesis on the paper-resolution grid.
+"""mission (validation): robust mission synthesis on the paper-resolution grid.
 
-Calls Group 2's unchanged g and its original reachability solver (independently
-validated on a real paper-grid subgraph); Aya's original vectorized synthesis
+Calls symbolic's unchanged g and its original reachability solver (independently
+validated on a real paper-grid subgraph); vectorized's original vectorized synthesis
 handles the complete grid. It does NOT
 replace their algorithms or edit their files. Non-corridor successors are
 mapped to the absorbing outside state, never silently dropped.
 
-One prerequisite: Group 1 must approve a tighter bound in its OWN file:
+One prerequisite: abstraction must approve a tighter bound in its OWN file:
     src/symbolic_control/overapproximation.py
     reachable_box_unwrapped(...):
         dx, dw = derivative_bounds(model, u)   # was derivative_bounds(model)
 This is mathematically sound because u is fixed for each symbolic control.
 
 From the repository root:
-    python soukaina_paper_robust_GROUP2_VERIFIED.py --check
-    python soukaina_paper_robust_GROUP2_VERIFIED.py --quick
-    python soukaina_paper_robust_GROUP2_VERIFIED.py --full    # restricted paper-resolution corridor
-    python soukaina_paper_robust_GROUP2_VERIFIED.py --entire  # all 300,001 symbolic states
+    python paper_experiment.py --check
+    python paper_experiment.py --quick
+    python paper_experiment.py --full    # restricted paper-resolution corridor
+    python paper_experiment.py --entire  # all 300,001 symbolic states
 
 The --full run uses a restricted corridor. The --entire run computes ALL
 300,001 symbolic states and tests the paper reference initial conditions.
-The numerical floating-point enclosure limitations of Group 1 remain.
+The numerical floating-point enclosure limitations of abstraction remain.
 """
 from __future__ import annotations
 
@@ -36,15 +36,15 @@ PROJECT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT))
 sys.path.insert(0, str(PROJECT / "src"))
 
-from examples.group2_starter import robot_successors  # Group 2's original g adapter, unchanged
-from symbolic_control.mission.product_system import (csr_from_group2, synthesize_product_with_group2)
-from examples.draft2 import LABELS, LABEL_ID, automate_exemple, robot_label, synthesize  # Aya, unchanged
+from examples.transition_examples import robot_successors  # symbolic's original g adapter, unchanged
+from symbolic_control.mission.product_system import (build_transition_csr, synthesize_product)
+from examples.mission_controller import LABELS, LABEL_ID, automate_exemple, robot_label, synthesize  # vectorized, unchanged
 from symbolic_control import ControlGrid, RealModel, UniformStateGrid, paper_config
 from symbolic_control.overapproximation import derivative_bounds, reachable_box_unwrapped
 
 
-def check_group1_control_specific_bound(grid, controls, model) -> None:
-    """Fail clearly if Group 1 has not yet approved the necessary refinement."""
+def check_control_specific_bound(grid, controls, model) -> None:
+    """Fail clearly if abstraction has not yet approved the necessary refinement."""
     xi = grid.indices_to_id((25, 10, 10))
     box = grid.cell_bounds(xi)
     u = controls.p(7)  # paper speed 0.625, so the two bounds differ
@@ -57,16 +57,16 @@ def check_group1_control_specific_bound(grid, controls, model) -> None:
     observed_xradius = enclosure.radius[0]
     if abs(observed_xradius - expected_xradius) > 1e-8:
         raise RuntimeError(
-            "Group 1 still uses its GLOBAL speed bound in reachable_box_unwrapped().\n"
-            "Ask Group 1 to change only: dx, dw = derivative_bounds(model)\n"
+            "abstraction still uses its GLOBAL speed bound in reachable_box_unwrapped().\n"
+            "Ask abstraction to change only: dx, dw = derivative_bounds(model)\n"
             "to: dx, dw = derivative_bounds(model, u)\n"
             "Do not edit or commit their file as part of your contribution."
         )
-    print("Group 1 control-specific bound: VERIFIED")
+    print("abstraction control-specific bound: VERIFIED")
 
 
 def build_local_graph(grid, controls, model, bounds, *, progress=4000):
-    """Use Group 2's unchanged g; map *all* escapes to losing state 0."""
+    """Use symbolic's unchanged g; map *all* escapes to losing state 0."""
     ix0, ix1, iy0, iy1 = bounds
     ntheta = grid.grid_config.state_counts[2]
     global_ids = np.empty(1 + (ix1 - ix0) * (iy1 - iy0) * ntheta, dtype=np.int32)
@@ -103,11 +103,11 @@ def build_local_graph(grid, controls, model, bounds, *, progress=4000):
                 # Important: missing corridor states become a failure state.
                 successor_local_ids = sorted({int(lookup[int(z)]) for z in successors})
             if not successor_local_ids:
-                raise AssertionError(f"Group 2 returned no successors for {(global_id, sigma)}")
+                raise AssertionError(f"symbolic returned no successors for {(global_id, sigma)}")
             targets.extend(successor_local_ids)
             offsets.append(len(targets))
 
-    print(f"Built {len(targets):,} original-Group-2 successor entries "
+    print(f"Built {len(targets):,} original-symbolic successor entries "
           f"in {time.perf_counter() - t0:.1f}s", flush=True)
     return (global_ids, labels,
             np.frombuffer(offsets, dtype=np.int64),
@@ -146,18 +146,18 @@ def verify_selected_commands(ctrl, offsets, targets, n_controls, *, seed=0, chec
 
 
 
-def verify_group2_solver_with_real_robot(grid, controls, model) -> None:
-    """Genuine independent integration check, using the ORIGINAL Group 2 solver.
+def verify_real_robot_solver(grid, controls, model) -> None:
+    """Genuine independent integration check, using the ORIGINAL symbolic solver.
 
     Build a small *real* robot abstraction near R3 (not the artificial toy).
     We conservatively map successors leaving its chosen finite submodel to
-    state 0 (absorbing failure). Group 2's reachability solver runs on the
-    corresponding product; Aya's synthesis must give identical winning ranks
+    state 0 (absorbing failure). symbolic's reachability solver runs on the
+    corresponding product; vectorized's synthesis must give identical winning ranks
     and commands on that exact same restricted graph.
 
     This is a smoke/integration test, NOT a second 300k-state synthesis.
-    Group 2's set/dictionary solver isn't optimized for 1.5m product states;
-    Aya's vectorized solver performs the scalable full-grid computation.
+    symbolic's set/dictionary solver isn't optimized for 1.5m product states;
+    vectorized's vectorized solver performs the scalable full-grid computation.
     """
     from math import pi
     from symbolic_control.mission.robust_validation import validate_robust_controller
@@ -181,45 +181,45 @@ def verify_group2_solver_with_real_robot(grid, controls, model) -> None:
                                controls=controls, model=model)
         g_cache[local] = frozenset(mapping.get(int(s), 0) for s in raw)
         if not g_cache[local]:
-            raise AssertionError('Group 2 returned empty transition set')
+            raise AssertionError('symbolic returned empty transition set')
 
     label_names = [robot_label(int(x), grid) for x in originals]
     aut = automate_exemple()
     g = lambda xi, sigma: g_cache[int(xi)]  # local action 0 -> physical 7
     L = lambda xi: label_names[int(xi)]
 
-    # This calls Group 2's ACTUAL synthesize_reachability_controller(),
+    # This calls symbolic's ACTUAL synthesize_reachability_controller(),
     # via our existing product adapter, without changing that solver.
-    group2_domain, group2_h2, group2_Xi0, group2_rank = synthesize_product_with_group2(
+    symbolic_domain, symbolic_h2, symbolic_Xi0, symbolic_rank = synthesize_product(
         range(n_states), (0,), aut, g, L
     )
-    offsets, targets = csr_from_group2(n_states, 1, g)
+    offsets, targets = build_transition_csr(n_states, 1, g)
     labels = np.asarray([LABEL_ID[x] for x in label_names], dtype=np.int8)
-    aya_ctrl = synthesize(offsets, targets, labels, aut, n_states, 1, verbose=False)
-    validate_robust_controller(aya_ctrl, offsets, targets, chunk_states=24)
+    vectorized_ctrl = synthesize(offsets, targets, labels, aut, n_states, 1, verbose=False)
+    validate_robust_controller(vectorized_ctrl, offsets, targets, chunk_states=24)
 
-    if group2_Xi0 != set(int(x) for x in aya_ctrl.Xi0):
-        raise AssertionError('Group 2 and Aya disagree about initial winning set')
+    if symbolic_Xi0 != set(int(x) for x in vectorized_ctrl.Xi0):
+        raise AssertionError('symbolic and vectorized disagree about initial winning set')
     for local in range(n_states):
         for psi in aut.Q:
-            winning = (local, psi) in group2_domain
-            if winning != (int(aya_ctrl.rank[psi, local]) >= 0):
-                raise AssertionError(f'Group 2/Aya winning state mismatch: {(local, psi)}')
-            if winning and group2_rank[(local, psi)] != int(aya_ctrl.rank[psi, local]):
-                raise AssertionError(f'Group 2/Aya rank mismatch: {(local, psi)}')
-            if psi not in aut.F and group2_h2.get((psi, local), []) != aya_ctrl.h2[(psi, local)]:
-                raise AssertionError(f'Group 2/Aya command mismatch: {(local, psi)}')
-    if (1, 1) not in group2_domain:
-        raise AssertionError('Group 2 failed to certify a real transition into R3 after R1')
-    print('Group 2 completed reachability solver + Aya synthesis on a REAL robot subgraph: PASS')
+            winning = (local, psi) in symbolic_domain
+            if winning != (int(vectorized_ctrl.rank[psi, local]) >= 0):
+                raise AssertionError(f'symbolic/vectorized winning state mismatch: {(local, psi)}')
+            if winning and symbolic_rank[(local, psi)] != int(vectorized_ctrl.rank[psi, local]):
+                raise AssertionError(f'symbolic/vectorized rank mismatch: {(local, psi)}')
+            if psi not in aut.F and symbolic_h2.get((psi, local), []) != vectorized_ctrl.h2[(psi, local)]:
+                raise AssertionError(f'symbolic/vectorized command mismatch: {(local, psi)}')
+    if (1, 1) not in symbolic_domain:
+        raise AssertionError('symbolic failed to certify a real transition into R3 after R1')
+    print('symbolic completed reachability solver + vectorized synthesis on a REAL robot subgraph: PASS')
     print(f'  {n_states} paper-grid robot states, {len(directly_reachable)} R3 successors, '
           'one original robot control (ID 7)')
-    print('  Both solvers have identical product ranks and controls; Group 2 files unchanged')
+    print('  Both solvers have identical product ranks and controls; symbolic files unchanged')
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     modes = ap.add_mutually_exclusive_group(required=True)
-    modes.add_argument("--check", action="store_true", help="check Group 1 bound and Group 2 solver on a real paper-grid subgraph")
+    modes.add_argument("--check", action="store_true", help="check abstraction bound and symbolic solver on a real paper-grid subgraph")
     modes.add_argument("--quick", action="store_true", help="small restricted paper-grid regression")
     modes.add_argument("--full", action="store_true", help="formal R1 to R3 paper-grid corridor")
     modes.add_argument("--entire", action="store_true", help="entire 300,001-state paper grid (memory intensive)")
@@ -231,8 +231,8 @@ def main():
     controls = ControlGrid(robot_cfg, grid_cfg)
     model = RealModel(robot_cfg)
 
-    check_group1_control_specific_bound(grid, controls, model)
-    verify_group2_solver_with_real_robot(grid, controls, model)
+    check_control_specific_bound(grid, controls, model)
+    verify_real_robot_solver(grid, controls, model)
     if args.check:
         return
 
@@ -252,7 +252,7 @@ def main():
     print("ROBUST WINNING INITIAL CELLS:", len(ctrl.Xi0))
     verify_selected_commands(ctrl, offsets, targets, controls.n_controls)
     if (args.full or args.entire) and len(ctrl.Xi0) == 0:
-        raise AssertionError("The full corridor has no winning initial states; verify Group 1 inputs and configuration")
+        raise AssertionError("The full corridor has no winning initial states; verify abstraction inputs and configuration")
     if len(ctrl.Xi0):
         print("Sample global state IDs and corresponding position centers:")
         for i in ctrl.Xi0[:min(5,len(ctrl.Xi0))]:
@@ -277,8 +277,8 @@ def main():
         print("Controller certificate saved to:", args.save)
     if args.entire:
         print("Note: entire 300,001-state paper grid was included.")
-        print("The Group 2 completed solver was independently cross-checked on a real")
-        print("paper-grid subgraph; Aya's vectorized algorithm solved the entire graph.")
+        print("The symbolic completed solver was independently cross-checked on a real")
+        print("paper-grid subgraph; vectorized's vectorized algorithm solved the entire graph.")
     else:
         print("Note: paper resolution is used inside a RESTRICTED corridor, not the entire grid.")
     print("This uses an analytic robust predecessor; the original team's floating-point "

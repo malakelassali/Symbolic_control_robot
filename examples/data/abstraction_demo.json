@@ -1,5 +1,5 @@
 {
-  "schema_version": "group1-handoff-0.1",
+  "schema_version": "robot-abstraction-0.1",
   "package_version": "0.1.0",
   "model": "unicycle_discrete_v1",
   "profile": "demo",

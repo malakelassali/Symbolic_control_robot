@@ -1,4 +1,4 @@
-from group2_starter import load_toy_model, toy_successors
+from transition_examples import load_toy_model, toy_successors
 from symbolic_control.synthesis.predecessor import predecessor
 
 

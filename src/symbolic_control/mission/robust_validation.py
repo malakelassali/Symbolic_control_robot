@@ -1,10 +1,10 @@
-"""Independent finite-product certificate for Aya's controller (Soukaina, Group 3).
+"""Independent finite-product certificate for vectorized's controller (validation, mission).
 
-This verifies the synthesis result against the SAME Group 1/2 transition
-relation and Aya's automaton. It does not change anyone else's algorithms.
+This verifies the synthesis result against the SAME abstraction/2 transition
+relation and vectorized's automaton. It does not change anyone else's algorithms.
 
 A successful certificate proves rank decrease for the *supplied finite graph*,
-not numerical soundness of Group 1's continuous reachable-set approximation.
+not numerical soundness of abstraction's continuous reachable-set approximation.
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import numpy as np
 def validate_robust_controller(controller, offsets, targets, *, chunk_states=1000):
     """Check winning controls and maximal winning fixed point exhaustively.
 
-    Parameters follow Aya's CSR layout: pair ID = xi*n_controls + sigma.
+    Parameters follow vectorized's CSR layout: pair ID = xi*n_controls + sigma.
     Each successor must be a valid robot-state ID and every pair must have
     a nonempty successor set, as expected in the shared robot contract.
 
@@ -100,9 +100,9 @@ def validate_robust_controller(controller, offsets, targets, *, chunk_states=100
     }
 
 
-def check_group2_successors(offsets, targets, state_controls, *, robot_successors,
+def check_successors(offsets, targets, state_controls, *, robot_successors,
                             grid, controls, model):
-    """Compare selected CSR edges with Group 2's ORIGINAL on-demand adapter."""
+    """Compare selected CSR edges with symbolic's ORIGINAL on-demand adapter."""
     checked = 0
     for xi, sigma in state_controls:
         xi, sigma = int(xi), int(sigma)

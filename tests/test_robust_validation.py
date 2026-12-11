@@ -1,21 +1,21 @@
-"""Independent checks of Aya's result and Group 2's reachability semantics."""
+"""Independent checks of vectorized's result and symbolic's reachability semantics."""
 import unittest
 import numpy as np
 
 from tests._support import ROOT
-from examples.group2_starter import load_toy_model
-from examples import draft2 as aya
-from symbolic_control.mission import synthesize_product_with_group2, choose_verified_control, csr_from_group2
+from examples.transition_examples import load_toy_model
+from examples import mission_controller as vectorized
+from symbolic_control.mission import synthesize_product, choose_verified_control, build_transition_csr
 from symbolic_control.mission.robust_validation import validate_robust_controller
 
 
 class RobustValidationTests(unittest.TestCase):
     def setUp(self):
         self.fx = load_toy_model()
-        self.aut = aya.automate_exemple()
-        self.offsets, self.targets = aya.toy_to_csr(self.fx)
-        self.ctrl = aya.synthesize(
-            self.offsets,self.targets,aya.toy_labels(self.fx),self.aut,
+        self.aut = vectorized.automate_exemple()
+        self.offsets, self.targets = vectorized.toy_to_csr(self.fx)
+        self.ctrl = vectorized.synthesize(
+            self.offsets,self.targets,vectorized.toy_labels(self.fx),self.aut,
             len(self.fx['states']),len(self.fx['controls']),verbose=False)
 
     def test_full_finite_product_certificate(self):
@@ -29,15 +29,15 @@ class RobustValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, 'Non-progressing allowed control'):
             validate_robust_controller(self.ctrl,self.offsets,self.targets,chunk_states=2)
 
-    def test_csr_from_group2_matches_aya_exactly(self):
-        from examples.group2_starter import toy_successors
-        o,t = csr_from_group2(len(self.fx['states']),len(self.fx['controls']),
+    def test_build_transition_csr_matches_vectorized_exactly(self):
+        from examples.transition_examples import toy_successors
+        o,t = build_transition_csr(len(self.fx['states']),len(self.fx['controls']),
                               lambda xi,sigma:toy_successors(xi,sigma,self.fx))
         self.assertTrue(np.array_equal(o,self.offsets))
         self.assertTrue(np.array_equal(t,self.targets))
 
-    def test_verified_command_uses_actual_group2_successors(self):
-        from examples.group2_starter import toy_successors
+    def test_verified_command_uses_actual_symbolic_successors(self):
+        from examples.transition_examples import toy_successors
         g = lambda xi,sigma:toy_successors(xi,sigma,self.fx)
         self.assertEqual(choose_verified_control(self.ctrl, self.ctrl.initial_memory(1), 1, g), 0)
         self.assertIsNone(choose_verified_control(self.ctrl, 3, 6, g))
@@ -46,9 +46,9 @@ class RobustValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, 'Non-progressing successor'):
             choose_verified_control(self.ctrl, 0, 1, g)
 
-    def test_group2_independent_solver_agrees_with_aya(self):
-        from examples.group2_starter import toy_successors
-        domain, h2, Xi0, rank = synthesize_product_with_group2(
+    def test_symbolic_independent_solver_agrees_with_vectorized(self):
+        from examples.transition_examples import toy_successors
+        domain, h2, Xi0, rank = synthesize_product(
             self.fx['states'], self.fx['controls'], self.aut,
             lambda xi,sigma:toy_successors(xi,sigma,self.fx),
             lambda xi:self.fx['labels'][str(xi)])

@@ -12,7 +12,7 @@ def robot_successors(xi, sigma, grid, controls, model):
     if xi == 0:
         return frozenset({0})
 
-    # Group 1 calculates the reachable enclosure.
+    # abstraction calculates the reachable enclosure.
     enclosure = reachable_set(xi, sigma, grid, controls, model)
 
     # Collect every cell intersecting any reachable box.

@@ -1,5 +1,5 @@
 {
-  "schema_version": "group1-toy-0.1",
+  "schema_version": "robot-toy-0.1",
   "kind": "artificial_symbolic_model",
   "description": "Six interior states plus outside state 0. This is test data, not the robot abstraction.",
   "states": [0, 1, 2, 3, 4, 5, 6],

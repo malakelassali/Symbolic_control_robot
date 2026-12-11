@@ -5,7 +5,7 @@ import random
 import unittest
 
 from tests import _support
-from examples.group2_starter import make_robot, robot_successors
+from examples.transition_examples import make_robot, robot_successors
 from symbolic_control import (Box, ControlGrid, GridConfig, UniformStateGrid, RealModel,
                               derivative_bounds, iter_reachable_sets,
                               reachable_box_unwrapped, reachable_set)

@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
-from examples.group2_starter import make_robot
+from examples.transition_examples import make_robot
 from symbolic_control import RobotZones
 
 ASSETS = Path(__file__).with_name("robot_ui_assets")

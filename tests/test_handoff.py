@@ -2,9 +2,9 @@ import json
 import unittest
 
 from tests import _support
-from examples.group2_starter import load_toy_model, make_robot, robot_successors, toy_successors
-from examples.group3_starter import toy_label
-from scripts.inspect_group1 import handoff_payload
+from examples.transition_examples import load_toy_model, make_robot, robot_successors, toy_successors
+from examples.region_examples import toy_label
+from scripts.inspect_abstraction import handoff_payload
 
 
 class HandoffTests(unittest.TestCase):
@@ -49,8 +49,8 @@ class HandoffTests(unittest.TestCase):
         self.assertIn(0, cases["workspace_exit"]["candidate_successors"])
 
     def test_checked_in_sample_matches_current_api(self):
-        path = _support.ROOT / "examples" / "data" / "robot_handoff_demo.json"
-        self.assertTrue(path.is_file(), "Regenerate the sample using scripts/inspect_group1.py")
+        path = _support.ROOT / "examples" / "data" / "abstraction_demo.json"
+        self.assertTrue(path.is_file(), "Regenerate the sample using scripts/inspect_abstraction.py")
         self.assertEqual(json.loads(path.read_text(encoding="utf-8")),
                          json.loads(json.dumps(handoff_payload())))
 

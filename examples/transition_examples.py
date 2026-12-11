@@ -1,6 +1,6 @@
 """A tiny transition adapter for G2; no predecessor or synthesis is implemented.
 
-Run from the checkout: python examples/group2_starter.py --model toy
+Run from the checkout: python examples/transition_examples.py --model toy
 """
 
 import argparse
@@ -38,7 +38,7 @@ def make_robot(profile: str = "demo"):
 
 def robot_successors(xi: int, sigma: int, *, grid: UniformStateGrid,
                      controls: ControlGrid, model: RealModel) -> frozenset[int]:
-    """Illustrate how Group 2 can turn Group 1's Y into a successor set.
+    """Illustrate how symbolic can turn abstraction's Y into a successor set.
 
     This computes one pair on demand; it does not build/store a full graph.
     """

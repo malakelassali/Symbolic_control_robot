@@ -2,8 +2,8 @@ from math import pi
 import unittest
 
 from tests import _support
-from examples.group2_starter import make_robot
-from examples.group3_starter import robot_region_info
+from examples.transition_examples import make_robot
+from examples.region_examples import robot_region_info
 from symbolic_control import Box, paper_regions, region_relations
 
 

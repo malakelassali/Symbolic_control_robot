@@ -3,9 +3,9 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "symbolic-control-group1"
+name = "symbolic-control-robot"
 version = "0.1.0"
-description = "First Group 1 handoff: unicycle dynamics, grids and one-step enclosures"
+description = "First abstraction handoff: unicycle dynamics, grids and one-step enclosures"
 requires-python = ">=3.10"
 dependencies = []
 

@@ -1,4 +1,4 @@
-"""Inspect selected Group 1 pairs and optionally export a small JSON handoff."""
+"""Inspect selected abstraction pairs and optionally export a small JSON handoff."""
 
 import argparse
 from dataclasses import asdict
@@ -10,7 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from examples.group2_starter import make_robot, robot_successors
+from examples.transition_examples import make_robot, robot_successors
 from symbolic_control import __version__, paper_regions, reachable_set, region_relations
 from symbolic_control.overapproximation import NUMERICAL_PADDING
 
@@ -37,7 +37,7 @@ def handoff_payload(profile: str = "demo") -> dict:
             "region_info": {key: sorted(value) for key, value in relations.items()},
         })
     return {
-        "schema_version": "group1-handoff-0.1",
+        "schema_version": "robot-abstraction-0.1",
         "package_version": __version__, "model": "unicycle_discrete_v1", "profile": profile,
         "complete_transition_table": False,
         "description": "Three illustrative pairs. Query the Python API for other pairs.",

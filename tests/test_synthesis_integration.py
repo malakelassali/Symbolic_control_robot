@@ -2,7 +2,7 @@
 import unittest
 
 from tests import _support
-from examples.group2_starter import load_toy_model, toy_successors
+from examples.transition_examples import load_toy_model, toy_successors
 from symbolic_control import (
     RobotConfig, GridConfig, RealModel, UniformStateGrid, ControlGrid,
     synthesize_safety_controller, synthesize_reachability_controller,

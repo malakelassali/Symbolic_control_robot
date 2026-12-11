@@ -67,7 +67,7 @@ class SynthesisTests(unittest.TestCase):
     def test_mission_memory_and_conservative_boundary_labels(self):
         import numpy as np
         from symbolic_control.mission_synthesis import MissionPolicy
-        from examples.group2_starter import make_robot
+        from examples.transition_examples import make_robot
         model, grid, controls = make_robot()
         ranks = [np.ones(grid.counts, dtype=int) for _ in range(4)]
         actions = [np.zeros(grid.counts, dtype=int) for _ in range(4)]
@@ -88,7 +88,7 @@ class SynthesisTests(unittest.TestCase):
         from pathlib import Path
         import tempfile
         from symbolic_control.mission_synthesis import MissionPolicy, load_policy
-        from examples.group2_starter import make_robot
+        from examples.transition_examples import make_robot
         model, grid, controls = make_robot()
         ranks = [np.ones(grid.counts, dtype=np.int32) for _ in range(4)]
         actions = [np.zeros(grid.counts, dtype=np.int16) for _ in range(4)]
@@ -113,7 +113,7 @@ class SynthesisTests(unittest.TestCase):
     def test_feedback_starts_uncommitted_and_latches_the_actual_first_visit(self):
         import numpy as np
         from symbolic_control.mission_synthesis import FeedbackMissionPolicy
-        from examples.group2_starter import make_robot
+        from examples.transition_examples import make_robot
         model, grid, controls = make_robot()
         policy = FeedbackMissionPolicy(model, grid, controls,
             [np.ones(grid.counts, dtype=int) for _ in range(3)],
@@ -139,7 +139,7 @@ class SynthesisTests(unittest.TestCase):
     def test_feedback_boundary_successors_cover_all_possible_memory_updates(self):
         import numpy as np
         from symbolic_control.mission_synthesis import FeedbackMissionPolicy
-        from examples.group2_starter import make_robot
+        from examples.transition_examples import make_robot
         model, grid, controls = make_robot()
         ranks = [np.ones(grid.counts, dtype=int) for _ in range(3)]
         policy = FeedbackMissionPolicy(model, grid, controls, ranks,
@@ -161,7 +161,7 @@ class SynthesisTests(unittest.TestCase):
         from pathlib import Path
         import tempfile
         from symbolic_control.mission_synthesis import FeedbackMissionPolicy, MissionPolicy, load_policy
-        from examples.group2_starter import make_robot
+        from examples.transition_examples import make_robot
         model, grid, controls = make_robot()
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "policy.npz"
