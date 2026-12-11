@@ -1,4 +1,4 @@
-"""Inspect selected abstraction pairs and optionally export a small JSON handoff."""
+"""Inspect selected abstraction pairs and optionally export a small JSON abstraction export."""
 
 import argparse
 from dataclasses import asdict

@@ -108,8 +108,8 @@ def check_successors(offsets, targets, state_controls, *, robot_successors,
         xi, sigma = int(xi), int(sigma)
         p = xi * controls.n_controls + sigma
         in_csr = set(int(x) for x in targets[offsets[p]:offsets[p+1]])
-        from_g2 = set(robot_successors(xi, sigma, grid=grid, controls=controls, model=model))
-        if in_csr != from_g2:
+        from_abstraction = set(robot_successors(xi, sigma, grid=grid, controls=controls, model=model))
+        if in_csr != from_abstraction:
             raise AssertionError(f"Transition mismatch at (xi={xi},sigma={sigma})")
         checked += 1
     return checked

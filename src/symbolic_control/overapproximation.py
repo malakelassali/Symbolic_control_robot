@@ -1,8 +1,8 @@
 """Bounded-Jacobian one-step enclosures, evaluated before angular wrapping.
 
-This v0 uses ordinary floats, scale-dependent numerical padding and outward
+The implementation uses floating-point arithmetic, scale-dependent numerical padding and outward
 nextafter calls. Its analytic enclosure is valid in real arithmetic; the float
-implementation is a development handoff, not a numerically certified solver.
+implementation is a floating-point implementation, not a numerically certified solver.
 """
 
 from math import fsum, inf, nextafter

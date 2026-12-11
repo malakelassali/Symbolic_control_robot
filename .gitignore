@@ -8,3 +8,6 @@ dist/
 .pytest_cache/
 data/abstraction/
 reports/
+.DS_Store
+__MACOSX/
+.ipynb_checkpoints/

@@ -1,4 +1,4 @@
-"""A tiny transition adapter for G2; no predecessor or synthesis is implemented.
+"""Symbolic transition adapters; no predecessor or synthesis is implemented.
 
 Run from the checkout: python examples/transition_examples.py --model toy
 """

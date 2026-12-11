@@ -212,7 +212,7 @@ def main(argv=None):
     image = plot_runs(logged,
                       args.output_dir / "robot-trajectories.png", show=args.show)
     print(f"Completed: nominal + {args.runs} disturbed runs; scalar-checked {summary['checked_actions']} used actions")
-    print(f"Observed first visits in disturbed runs: R1={first_visits['R1']}, R2={first_visits['R2']} (no assigned split)")
+    print(f"Observed first visits in disturbed runs: R1={first_visits['R1']}, R2={first_visits['R2']}")
     print(f"Plot: {image}\nActual run data: {log_path}\nPolicy: {cache}")
 
 

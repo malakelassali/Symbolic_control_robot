@@ -2,7 +2,7 @@
 
 ## Overview
 
-This project implements symbolic control of a mobile robot subject to bounded disturbances, following the approach presented in the study paper.
+This project implements symbolic control of a mobile robot subject to bounded disturbances, using abstraction-based controller synthesis.
 
 The objective is to visit either R1 or R2 exclusively, then reach R3 while avoiding R4 and remaining within the workspace.
 
@@ -26,6 +26,21 @@ cd Symbolic_control_robot
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[simulation]"
+```
+
+### Windows installation
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[simulation]"
+```
+
+### Notebook requirements
+
+```bash
+python -m pip install jupyter
+python -m jupyter notebook notebooks/mission_control.ipynb
 ```
 
 ## Usage
@@ -82,18 +97,33 @@ Symbolic_control_robot/
 
 ## Results
 
-### Full-grid synthesis
+### Full-grid CSR reference experiment
 
 The reported experiment used control-specific growth bounds.
 
 | Metric | Result |
 |---|---:|
+| Interior cells | 300,000 |
+| Symbolic commands | 15 |
 | Winning initial cells | 211,248 |
 | Synthesis iterations | 33 |
 | Winning reference initial conditions | 3/3 |
 | Selected action checks | 201 passed |
 
-### Closed-loop simulations
+Reproduction commands:
+
+```bash
+python paper_experiment.py --check
+python paper_experiment.py --entire
+```
+
+The entire-grid experiment is computationally and memory intensive.
+
+### Optimized controller and closed-loop simulations
+
+The operational controller uses implicit successor ranges instead of
+materializing the full CSR transition graph. It accounts for possible
+region memberships at boundary cells.
 
 - Nominal recorded trajectory: 20 steps.
 - 50 disturbed simulations per starting condition.
@@ -112,3 +142,7 @@ All 104 automated tests passed, covering the robot dynamics, abstraction, contro
 ## Limitations
 
 Controller guarantees apply to the discrete symbolic abstraction. Floating-point enclosures are not independently numerically certified, and trajectory visualization does not establish continuous-time collision safety.
+
+The CSR reference experiment uses single-label cells, which may not
+capture every possible target-region visit at a boundary. The optimized
+feedback controller accounts for these ambiguous observations.
