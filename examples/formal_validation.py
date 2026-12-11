@@ -8,7 +8,7 @@ Usage from repository root:
 
 The paper profile allocates a potentially large graph; it is OFF unless explicitly
 requested. A PASS is a finite-symbolic-controller certificate, not a proof that
-abstraction's floating-point enclosures cover every continuous trajectory.
+the floating-point enclosures cover every continuous trajectory.
 """
 import argparse
 import json
@@ -31,7 +31,7 @@ def main():
     ap.add_argument('--profile', choices=['toy','demo','fine','paper'], default='toy')
     ap.add_argument('--allow-large', action='store_true', help='explicitly permit full paper grid')
     ap.add_argument('--transition-source', choices=['vectorized','symbolic'], default='vectorized',
-                    help="full symbolic g via CSR (slower) or vectorized's equivalent construction")
+                    help="full symbolic g via CSR (slower) or the equivalent construction")
     args = ap.parse_args()
 
     if args.profile == 'toy':

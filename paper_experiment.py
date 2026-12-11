@@ -1,22 +1,16 @@
-"""mission (validation): robust mission synthesis on the paper-resolution grid.
+"""Robust mission synthesis on the paper-resolution grid.
 
-Calls symbolic's unchanged g and its original reachability solver (independently
-validated on a real paper-grid subgraph); vectorized's original vectorized synthesis
-handles the complete grid. It does NOT
-replace their algorithms or edit their files. Non-corridor successors are
-mapped to the absorbing outside state, never silently dropped.
+Reachable-set enclosures use the actual selected control speed.
+Non-corridor successors are mapped to the absorbing outside state.
 
-Reachable-set enclosures use the actual speed of each selected control.
-
-From the repository root:
+Usage:
     python paper_experiment.py --check
     python paper_experiment.py --quick
-    python paper_experiment.py --full    # restricted paper-resolution corridor
-    python paper_experiment.py --entire  # all 300,001 symbolic states
+    python paper_experiment.py --full
+    python paper_experiment.py --entire
 
-The --full run uses a restricted corridor. The --entire run computes ALL
-300,001 symbolic states and tests the paper reference initial conditions.
-The numerical floating-point enclosure limitations of abstraction remain.
+The full-grid experiment covers 300,001 symbolic states,
+including the absorbing outside state.
 """
 from __future__ import annotations
 
@@ -32,9 +26,9 @@ PROJECT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT))
 sys.path.insert(0, str(PROJECT / "src"))
 
-from examples.transition_examples import robot_successors  # symbolic's original g adapter, unchanged
+from examples.transition_examples import robot_successors
 from symbolic_control.mission.product_system import (build_transition_csr, synthesize_product)
-from examples.mission_controller import LABELS, LABEL_ID, automate_exemple, robot_label, synthesize  # vectorized, unchanged
+from examples.mission_controller import LABELS, LABEL_ID, automate_exemple, robot_label, synthesize
 from symbolic_control import ControlGrid, RealModel, UniformStateGrid, paper_config
 from symbolic_control.overapproximation import derivative_bounds, reachable_box_unwrapped
 
@@ -57,7 +51,7 @@ def check_control_specific_bound(grid, controls, model) -> None:
 
 
 def build_local_graph(grid, controls, model, bounds, *, progress=4000):
-    """Use symbolic's unchanged g; map *all* escapes to losing state 0."""
+    """Map all successors leaving the corridor to losing state 0."""
     ix0, ix1, iy0, iy1 = bounds
     ntheta = grid.grid_config.state_counts[2]
     global_ids = np.empty(1 + (ix1 - ix0) * (iy1 - iy0) * ntheta, dtype=np.int32)
@@ -142,13 +136,13 @@ def verify_real_robot_solver(grid, controls, model) -> None:
 
     Build a small *real* robot abstraction near R3 (not the artificial toy).
     We conservatively map successors leaving its chosen finite submodel to
-    state 0 (absorbing failure). symbolic's reachability solver runs on the
-    corresponding product; vectorized's synthesis must give identical winning ranks
+    state 0 (absorbing failure). The reachability solver runs on the
+    corresponding product; the synthesis must give identical winning ranks
     and commands on that exact same restricted graph.
 
     This is a smoke/integration test, NOT a second 300k-state synthesis.
-    symbolic's set/dictionary solver isn't optimized for 1.5m product states;
-    vectorized's vectorized solver performs the scalable full-grid computation.
+    The set/dictionary solver isn't optimized for 1.5m product states;
+    the vectorized solver performs the scalable full-grid computation.
     """
     from math import pi
     from symbolic_control.mission.robust_validation import validate_robust_controller
@@ -179,7 +173,7 @@ def verify_real_robot_solver(grid, controls, model) -> None:
     g = lambda xi, sigma: g_cache[int(xi)]  # local action 0 -> physical 7
     L = lambda xi: label_names[int(xi)]
 
-    # This calls symbolic's ACTUAL synthesize_reachability_controller(),
+    # This calls the synthesize_reachability_controller(),
     # via our existing product adapter, without changing that solver.
     symbolic_domain, symbolic_h2, symbolic_Xi0, symbolic_rank = synthesize_product(
         range(n_states), (0,), aut, g, L
@@ -205,7 +199,7 @@ def verify_real_robot_solver(grid, controls, model) -> None:
     print('symbolic completed reachability solver + vectorized synthesis on a REAL robot subgraph: PASS')
     print(f'  {n_states} paper-grid robot states, {len(directly_reachable)} R3 successors, '
           'one original robot control (ID 7)')
-    print('  Both solvers have identical product ranks and controls; symbolic files unchanged')
+    print('  Both solvers have identical product ranks and controls')
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
@@ -269,10 +263,10 @@ def main():
     if args.entire:
         print("Note: entire 300,001-state paper grid was included.")
         print("The symbolic completed solver was independently cross-checked on a real")
-        print("paper-grid subgraph; vectorized's vectorized algorithm solved the entire graph.")
+        print("paper-grid subgraph; the vectorized algorithm solved the entire graph.")
     else:
         print("Note: paper resolution is used inside a RESTRICTED corridor, not the entire grid.")
-    print("This uses an analytic robust predecessor; the original team's floating-point "
+    print("This uses an analytic robust predecessor; the floating-point "
           "enclosures are not independently numerically certified.")
 
 

@@ -82,27 +82,24 @@ Symbolic_control_robot/
 
 ## Results
 
-The reference full-grid experiment produced the following results using control-specific growth bounds:
+### Full-grid synthesis
+
+The reported experiment used control-specific growth bounds.
 
 | Metric | Result |
 |---|---:|
-| Interior cells | 300,000 |
-| Symbolic commands | 15 |
 | Winning initial cells | 211,248 |
 | Synthesis iterations | 33 |
 | Winning reference initial conditions | 3/3 |
 | Selected action checks | 201 passed |
 
-A separate closed-loop simulation using the graphical interface produced:
+### Closed-loop simulations
 
-| Metric | Result |
-|---|---:|
-| Nominal trajectory | 20 steps |
-| Disturbed simulations | 50 |
-| Successfully completed runs | 51/51 |
-| Independently checked actions | 758 |
-
-All runs reached R3 after satisfying the mission.
+- Nominal recorded trajectory: 20 steps.
+- 50 disturbed simulations per starting condition.
+- Both mission branches (R1 and R2) demonstrated.
+- All reported runs reached R3.
+- R4 was avoided at the sampled states.
 
 ## Testing
 

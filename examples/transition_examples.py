@@ -38,7 +38,7 @@ def make_robot(profile: str = "demo"):
 
 def robot_successors(xi: int, sigma: int, *, grid: UniformStateGrid,
                      controls: ControlGrid, model: RealModel) -> frozenset[int]:
-    """Illustrate how symbolic can turn abstraction's Y into a successor set.
+    """Compute the symbolic successor set from the reachable-set enclosure.
 
     This computes one pair on demand; it does not build/store a full graph.
     """

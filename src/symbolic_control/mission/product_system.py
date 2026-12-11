@@ -1,7 +1,7 @@
-"""mission B1/B2: finite product and reuse of symbolic's reachability solver.
+"""Finite product and reuse of the reachability solver.
 
 The product state is (xi, psi).  The externally exposed command map follows
-vectorized's convention: h2[(psi, xi)] -> list of admissible control IDs.
+the convention: h2[(psi, xi)] -> list of admissible control IDs.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def synthesize_product(Xi, Sigma, aut, g, L):
     """Reuse symbolic Algorithm 2 on a small product (toy/testing only).
 
     Returns (domain, h2, Xi0, rank). ``rank`` keys are (xi,psi);
-    ``h2`` keys are (psi,xi) to match vectorized's controller interface.
+    ``h2`` keys are (psi,xi) to match the controller interface.
     """
     Xi = tuple(Xi)
     Sigma = tuple(Sigma)
@@ -44,11 +44,11 @@ def synthesize_product(Xi, Sigma, aut, g, L):
 
 
 def build_transition_csr(n_states, n_controls, successors):
-    """B2: compact CSR robot graph from symbolic's EXISTING g(xi,sigma).
+    """Compact CSR robot graph from g(xi,sigma).
 
-    The enumeration follows the shared handoff: states 0..n_states-1,
+    The enumeration uses: states 0..n_states-1,
     controls 0..n_controls-1, including absorbing outside state 0. This is
-    usable with vectorized's ``synthesize`` without creating a product-state list.
+    usable with the ``synthesize`` without creating a product-state list.
 
     For a very large paper grid, generating all pairs is still expensive.
     """

@@ -1,4 +1,4 @@
-"""Independent checks of vectorized's result and symbolic's reachability semantics."""
+"""Independent checks of the result and the reachability semantics."""
 import unittest
 import numpy as np
 

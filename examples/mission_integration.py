@@ -1,4 +1,4 @@
-"""Check mission against the shared starter and symbolic's actual solver.
+"""Validate mission controller integration.
 
 Run: python examples/mission_integration.py
 """

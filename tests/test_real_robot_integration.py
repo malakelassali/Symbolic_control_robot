@@ -1,4 +1,4 @@
-"""Integration regression: symbolic's unchanged robust solver vs vectorized on real robot data."""
+"""Integration regression: the robust solver vs vectorized on real robot data."""
 from pathlib import Path
 import sys
 import unittest
