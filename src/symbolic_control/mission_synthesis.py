@@ -40,7 +40,7 @@ class BoxTransitions:
                     for k in range(nt):
                         indices = (i, 0, k) if axis == 0 else (0, i, k)
                         cell = grid.cell_bounds(grid.indices_to_id(indices))
-                        box = reachable_box_unwrapped(cell, controls.p(iv*no), model, method="control")
+                        box = reachable_box_unwrapped(cell, controls.p(iv*no), model)
                         overlap = grid._overlap_indices(grid.edges[axis], box.lower[axis], box.upper[axis])
                         lower[i, k], upper[i, k] = overlap.start, overlap.stop
                         valid[i, k] = (box.lower[axis] >= model.config.state_lower[axis]
@@ -53,7 +53,7 @@ class BoxTransitions:
             lower, upper = np.zeros(nt, dtype=int), np.zeros(nt, dtype=int)
             for k in range(nt):
                 cell = grid.cell_bounds(grid.indices_to_id((0, 0, k)))
-                box = reachable_box_unwrapped(cell, controls.p(io), model, method="control")
+                box = reachable_box_unwrapped(cell, controls.p(io), model)
                 indices = set()
                 for part in split_angle_box(box):
                     indices.update(grid._overlap_indices(grid.edges[2], part.lower[2], part.upper[2]))

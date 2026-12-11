@@ -116,7 +116,7 @@
   "angle_convention": "[-pi, pi), with closed box seam aliases",
   "state_id_formula": "1 + ((ix * Ny + iy) * Ntheta + itheta)",
   "control_id_formula": "iv * Nomega + iomega",
-  "enclosure_method": "global_bounded_jacobian",
+  "enclosure_method": "control_specific_bounded_jacobian",
   "numerics": {
     "certified": false,
     "padding_factor": 1e-12,
@@ -201,13 +201,13 @@
       "reachable_boxes": [
         {
           "lower": [
-            1.2919042536296643,
-            0.8499625153885141,
+            1.3900790240543455,
+            0.9481372858131951,
             -0.050000000000999995
           ],
           "upper": [
-            2.415503029231671,
-            1.9735612909896367,
+            2.31732825880699,
+            1.8753865205649556,
             0.5735987755992988
           ]
         }

@@ -6,11 +6,7 @@ handles the complete grid. It does NOT
 replace their algorithms or edit their files. Non-corridor successors are
 mapped to the absorbing outside state, never silently dropped.
 
-One prerequisite: abstraction must approve a tighter bound in its OWN file:
-    src/symbolic_control/overapproximation.py
-    reachable_box_unwrapped(...):
-        dx, dw = derivative_bounds(model, u)   # was derivative_bounds(model)
-This is mathematically sound because u is fixed for each symbolic control.
+Reachable-set enclosures use the actual speed of each selected control.
 
 From the repository root:
     python paper_experiment.py --check
@@ -44,7 +40,7 @@ from symbolic_control.overapproximation import derivative_bounds, reachable_box_
 
 
 def check_control_specific_bound(grid, controls, model) -> None:
-    """Fail clearly if abstraction has not yet approved the necessary refinement."""
+    """Verify the control-specific reachable-set bound."""
     xi = grid.indices_to_id((25, 10, 10))
     box = grid.cell_bounds(xi)
     u = controls.p(7)  # paper speed 0.625, so the two bounds differ
@@ -56,12 +52,7 @@ def check_control_specific_bound(grid, controls, model) -> None:
                            for j in range(3))
     observed_xradius = enclosure.radius[0]
     if abs(observed_xradius - expected_xradius) > 1e-8:
-        raise RuntimeError(
-            "abstraction still uses its GLOBAL speed bound in reachable_box_unwrapped().\n"
-            "Ask abstraction to change only: dx, dw = derivative_bounds(model)\n"
-            "to: dx, dw = derivative_bounds(model, u)\n"
-            "Do not edit or commit their file as part of your contribution."
-        )
+        raise RuntimeError("Incorrect control-specific enclosure.")
     print("abstraction control-specific bound: VERIFIED")
 
 

@@ -24,7 +24,7 @@ class SynthesisTests(unittest.TestCase):
             for sigma in controls.iter_control_ids():
                 computed = transitions.action_predecessor(summed, sigma)
                 for xi in grid.iter_state_ids():
-                    enclosure = reachable_set(xi, sigma, grid, controls, model, method="control")
+                    enclosure = reachable_set(xi, sigma, grid, controls, model)
                     successors = {s for box in enclosure.boxes for s in grid.iter_intersecting_cells(box)}
                     expected = bool(successors) and not enclosure.outside_possible and all(
                         mask[grid.id_to_indices(s)] for s in successors)
@@ -50,16 +50,14 @@ class SynthesisTests(unittest.TestCase):
         self.assertEqual(list(ranks.reshape(-1)), [2, 1, 0, 0])
         self.assertEqual(int(actions[0, 0, 0]), 0)
 
-    def test_control_specific_enclosure_contains_extremes_and_tightens_global(self):
+    def test_control_specific_enclosure_contains_extremes(self):
         from itertools import product
         from symbolic_control.overapproximation import reachable_box_unwrapped
         cfg = RobotConfig()
         model = RealModel(cfg)
         cell = Box((1., 2., -.3), (1.1, 2.1, -.1))
         for u in ((.25, 1.), (.25, -.5), (.625, .5), (1., 0.)):
-            local = reachable_box_unwrapped(cell, u, model, method="control")
-            global_box = reachable_box_unwrapped(cell, u, model)
-            self.assertTrue(local.is_subset_of(global_box))
+            local = reachable_box_unwrapped(cell, u, model)
             for x in product(*zip(cell.lower, cell.upper)):
                 for w in product(*zip(cfg.disturbance_lower, cfg.disturbance_upper)):
                     self.assertTrue(local.contains(model.step_unwrapped(x, u, w)))

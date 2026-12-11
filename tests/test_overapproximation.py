@@ -18,7 +18,7 @@ def corners(box):
 class OverapproximationTests(unittest.TestCase):
     def test_paper_derivative_bounds_and_known_radii(self):
         model, grid, controls = make_robot("paper")
-        dx, dw = derivative_bounds(model)
+        dx, dw = derivative_bounds(model, controls.p(12))
         self.assertEqual(dx, ((1, 0, 1), (0, 1, 1), (0, 0, 1)))
         self.assertEqual(dw, ((1, 0, 0), (0, 1, 0), (0, 0, 1)))
         self.assertEqual(derivative_bounds(model, (0.25, 0))[0][0][2], 0.25)

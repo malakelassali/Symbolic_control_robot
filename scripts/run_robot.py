@@ -81,7 +81,7 @@ def policy_certificate(policy):
     """Independently check every used action through the original scalar API."""
     @lru_cache(maxsize=None)
     def verify(xi, sigma, phase):
-        enclosure = reachable_set(xi, sigma, policy.grid, policy.controls, policy.model, method="control")
+        enclosure = reachable_set(xi, sigma, policy.grid, policy.controls, policy.model)
         successors = {s for box in enclosure.boxes for s in policy.grid.iter_intersecting_cells(box)}
         if enclosure.outside_possible:
             successors.add(0)

@@ -48,7 +48,7 @@ def handoff_payload(profile: str = "demo") -> dict:
         "outside_state": 0, "angle_convention": "[-pi, pi), with closed box seam aliases",
         "state_id_formula": "1 + ((ix * Ny + iy) * Ntheta + itheta)",
         "control_id_formula": "iv * Nomega + iomega",
-        "enclosure_method": "global_bounded_jacobian",
+        "enclosure_method": "control_specific_bounded_jacobian",
         "numerics": {"certified": False, "padding_factor": NUMERICAL_PADDING,
                      "policy": "ordinary floats, scale-dependent padding and nextafter"},
         "regions": {name: asdict(box) for name, box in paper_regions().items()},
